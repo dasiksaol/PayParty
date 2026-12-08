@@ -19,6 +19,13 @@ const partySchema = new mongoose.Schema(
         },
 
         members: [memberSchema],
+
+        owner: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+            required: true,
+            index: true,
+        },
     },
     {timestamps: true}  
 );

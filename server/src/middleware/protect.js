@@ -4,7 +4,7 @@ const AppError = require('../utils/AppError');
 
 module.exports = async (req, res, next) => {
     const [scheme, token] = (req.headers.authorization || '').split(' ');
-    if (scheme !== 'Bearer' || !token ) {d
+    if (scheme !== 'Bearer' || !token ) {
         throw new AppError('You must be signed in', 401);
     }
 
