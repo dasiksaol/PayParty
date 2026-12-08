@@ -4,6 +4,7 @@ const cors = require('cors');
 const app = express();
 
 const partyRoutes = require('./routes/partyRoutes');
+const authRoutes = require('./routes/authRoutes');
 
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
@@ -16,6 +17,7 @@ app.get('/api/v1/health', (req, res) => {
 });
 
 app.use('/api/v1/parties', partyRoutes);
+app.use('/api/v1/auth', authRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
