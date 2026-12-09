@@ -1,0 +1,61 @@
+import { Injectable, inject, signal, computed } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, tap } from 'rxjs';
+import { environment } from '../../environments/environment';
+
+export interface User {
+    id: string;
+    name: string;
+    email: string;
+}
+
+interface AuthResponse {
+    token: string;
+    user: User;
+}
+
+const TOKEN_KEY = 'payparty_token';
+const USER_KEY = 'payparty_user';
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+    private http = inject(HttpClient);
+    private url = `${environment.apiUrl}/auth`;
+
+    readonly user = signal<User | null>(this.loadUser());
+    readonly isLoggedIn = computed(() => this.user() !== null);
+
+    register(name: string, email: string, password: string): Observable<AuthResponse> {
+        return this.http
+        .post<AuthResponse>(`${this.url}/register`, { name, email, password })
+        .pipe(tap((res) => this.saveSession(res)));
+    }
+
+    login(email: string, password: string): Observable<AuthResponse> {
+        return this.http
+        .post<AuthResponse>(`${this.url}/login`, { email, password })
+        .pipe(tap((res) => this.saveSession(res)));
+    }
+
+    logout(): void {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_KEY);
+        this.user.set(null);
+    }
+
+    getToken(): string | null {
+        return localStorage.getItem(TOKEN_KEY);
+    }
+    
+    private saveSession(res: AuthResponse): void {
+        localStorage.setItem(TOKEN_KEY, res.token);
+        localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+        this.user.set(res.user);
+    }
+
+    private loadUser(): User | null {
+        const raw = localStorage.getItem(USER_KEY);
+        return raw ? JSON.parse(raw) : null;
+    }
+}
+

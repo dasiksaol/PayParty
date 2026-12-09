@@ -1,0 +1,48 @@
+<main class="auth-page">
+  <h1>Create Account</h1>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <label for="name">Name</label>
+    <input id="name" type="text" formControlName="name" autocomplete="name"
+      [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+      aria-describedby="name-error" />
+    @if (form.controls.name.touched && form.controls.name.invalid) {
+      <p id="name-error" class="field-error">
+        @if (form.controls.name.hasError('required')) { Name is required. }
+        @if (form.controls.name.hasError('maxlength')) { Name must be 40 characters or fewer. }
+      </p>
+    }
+
+    <label for="email">Email</label>
+    <input id="email" type="email" formControlName="email" autocomplete="email"
+      [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+      aria-describedby="email-error" />
+    @if (form.controls.email.touched && form.controls.email.invalid) {
+      <p id="email-error" class="field-error">
+        @if (form.controls.email.hasError('required')) { Email is required. }
+        @else { Enter a valid email address. }
+      </p>
+    }
+
+    <label for="password">Password</label>
+    <input id="password" type="password" formControlName="password" autocomplete="new-password"
+      [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+      aria-describedby="password-error" />
+    @if (form.controls.password.touched && form.controls.password.invalid) {
+      <p id="password-error" class="field-error">
+        @if (form.controls.password.hasError('required')) {Password is required.}
+        @else { Password must be at least 8 characters. }
+    </p>
+    }
+
+    @if (serverError()) {
+      <p class="form-error" role="alert">{{ serverError() }}</p>
+    }
+
+    <button type="submit" [disabled]="loading()">
+      {{ loading() ? 'Creating Account…' : 'Create Account' }}
+    </button>
+  </form>
+
+  <p>Already have an account? <a routerLink="/login">Log in</a></p>
+</main>

@@ -1,0 +1,32 @@
+body {
+  font-family: system-ui, sans-serif;
+  margin: 0;
+  padding: 1rem;
+}
+.auth-page {
+  max-width: 360px;
+  margin: 3rem auto;
+}
+label {
+  display: block;
+  margin-top: 1rem;
+  font-weight: 600;
+}
+input {
+  display: block;
+  width: 100%;
+  padding: 0.5rem;
+  box-sizing: border-box;
+}
+input[aria-invalid='true'] {
+  border: 2px solid #c62828;
+}
+.field-error,
+.form-error {
+  color: #c62828;
+  margin: 0.25rem 0 0;
+}
+button {
+  margin-top: 1.25rem;
+  padding: 0.5rem 1rem;
+}
