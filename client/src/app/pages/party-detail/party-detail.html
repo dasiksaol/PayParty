@@ -46,16 +46,62 @@
                 <li>
                   <span>{{ memberName(s.memberId) }}</span>
                   <span>{{ money(s.amountCents) }}</span>
+
+                  <div class="pay">
+                    @if (s.memberId === r.payerId) {
+                      <span class="badge payer">Paid the bill</span>
+                    } @else if (paymentFor(r, s.memberId); as pay) {
+                      <span [class]="'badge ' + pay.status">{{ statusLabel[pay.status] }}</span>
+
+                      @switch (pay.status) {
+                        @case ('unpaid') {
+                          <button type="button" (click)="setStatus(pay, 'awaiting')"
+                            [disabled]="busyPaymentId() === pay._id"
+                            [attr.aria-label]="memberName(s.memberId) + ' says they sent it'">
+                            Mark sent
+                          </button>
+                          <button type="button" (click)="setStatus(pay, 'paid')"
+                            [disabled]="busyPaymentId() === pay._id"
+                            [attr.aria-label]="'Mark ' + memberName(s.memberId) + ' as paid'">
+                            Mark paid
+                          </button>
+                        }
+                        @case ('awaiting') {
+                          <button type="button" (click)="setStatus(pay, 'paid')"
+                            [disabled]="busyPaymentId() === pay._id"
+                            [attr.aria-label]="'Confirm ' + memberName(s.memberId) + ' paid'">
+                            Confirm
+                          </button>
+                          <button type="button" (click)="setStatus(pay, 'unpaid')"
+                            [disabled]="busyPaymentId() === pay._id"
+                            [attr.aria-label]="'Reject ' + memberName(s.memberId) + '\'s payment'">
+                            Reject
+                          </button>
+                        }
+                        @case ('paid') {
+                          <button type="button" (click)="setStatus(pay, 'unpaid')"
+                            [disabled]="busyPaymentId() === pay._id"
+                            [attr.aria-label]="'Undo ' + memberName(s.memberId) + '\'s payment'">
+                            Undo
+                          </button>
+                        }
+                      }
+                    }
+                  </div>
                 </li>
               }
             </ul>
 
-            <div class="card-actions">
-              <a [routerLink]="['/parties', p._id, 'receipts', r._id, 'edit']">Edit</a>
-              <button type="button" (click)="remove(r)" [attr.aria-label]="'Delete ' + r.title">
-                Delete
-              </button>
-            </div>
+            @if (isLocked(r)) {
+              <p class="muted">Locked: a payment has been made, so this receipt can't be edited or deleted.</p>
+            } @else {
+              <div class="card-actions">
+                <a [routerLink]="['/parties', p._id, 'receipts', r._id, 'edit']">Edit</a>
+                <button type="button" (click)="remove(r)" [attr.aria-label]="'Delete ' + r.title">
+                  Delete
+                </button>
+              </div>
+            }
           </li>
         }
       </ul>

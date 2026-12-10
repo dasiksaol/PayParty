@@ -191,3 +191,41 @@ input[type='checkbox'] {
     grid-template-columns: 1fr;
   }
 }
+/* ---------- Payments (steps 70-77) ---------- */
+.shares li {
+  flex-wrap: wrap;
+}
+.pay {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.25rem 0;
+}
+.pay button {
+  margin-top: 0;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.85rem;
+}
+.badge {
+  font-size: 0.8rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
+.badge.unpaid {
+  background: #fdecea;
+  color: #b71c1c;
+}
+.badge.awaiting {
+  background: #fff4e5;
+  color: #8a4b00;
+}
+.badge.paid {
+  background: #e8f5e9;
+  color: #1b5e20;
+}
+.badge.payer {
+  background: #eef2ff;
+  color: #1e3a8a;
+}

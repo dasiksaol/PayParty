@@ -2,6 +2,8 @@ const Party = require("../models/Party");
 const Receipt = require("../models/Receipt");
 const AppError = require("../utils/AppError");
 const { computeShares } = require("../utils/split");
+const { syncRequests, assertUnlocked } = require("../utils/payments");
+const PaymentRequest = require("../models/PaymentRequest");
 
 // The party must exist AND belong to the signed-in user
 async function loadParty(req) {
@@ -123,6 +125,7 @@ exports.createReceipt = async (req, res) => {
     ...buildReceipt(party, req.body),
     party: party._id,
   });
+  await syncRequests(receipt); // one payment request per person who owes
   res.status(201).json(receipt);
 };
 
@@ -134,22 +137,25 @@ exports.updateReceipt = async (req, res) => {
   });
   if (!receipt) throw new AppError("Receipt not found", 404);
 
-  // Later: if anyone has paid for this receipt, refuse with 409 (receipt is locked)
+  await assertUnlocked(receipt._id); // 409 once anyone has paid
 
   Object.assign(receipt, buildReceipt(party, req.body));
   await receipt.save();
+  await syncRequests(receipt); // shares may have changed
   res.json(receipt);
 };
 
 exports.deleteReceipt = async (req, res) => {
   const party = await loadParty(req);
-
-  // Later: if anyone has paid for this receipt, refuse with 409 (receipt is locked)
-
-  const receipt = await Receipt.findOneAndDelete({
+  const receipt = await Receipt.findOne({
     _id: req.params.receiptId,
     party: party._id,
   });
   if (!receipt) throw new AppError("Receipt not found", 404);
+
+  await assertUnlocked(receipt._id); // 409 once anyone has paid
+
+  await receipt.deleteOne();
+  await PaymentRequest.deleteMany({ receipt: receipt._id });
   res.status(204).end();
 };

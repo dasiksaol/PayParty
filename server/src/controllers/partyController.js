@@ -1,6 +1,7 @@
 const Party = require('../models/Party');
 const AppError = require('../utils/AppError');
 const Receipt = require('../models/Receipt');
+const PaymentRequest = require('../models/PaymentRequest');
 
 exports.listParties = async (req, res) => {
     const parties = await Party.find( {owner: req.user._id} ).sort({ createdAt: -1});
@@ -43,6 +44,7 @@ exports.deleteParty = async (req, res) => {
     const party = await Party.findOneAndDelete({ _id: req.params.id, owner: req.user._id });
     if ( !party ) throw new AppError('Party not found', 404);
     await Receipt.deleteMany({ party: party._id });
+    await PaymentRequest.deleteMany({ party: party._id });
     res.status(204).end();
 }
 
