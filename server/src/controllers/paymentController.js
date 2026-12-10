@@ -1,6 +1,7 @@
 const Party = require('../models/Party');
 const PaymentRequest = require('../models/PaymentRequest');
 const AppError = require('../utils/AppError');
+const { computeBalances } = require('../utils/balances');
 
 // Which status changes are allowed
 const NEXT = {
@@ -41,4 +42,28 @@ exports.updatePaymentStatus = async (req, res) => {
   payment.history.push({ status });
   await payment.save();
   res.json(payment);
+};
+
+exports.getBalances = async (req, res) => {
+  const party = await loadParty(req);
+  const requests = await PaymentRequest.find({ party: party._id });
+  const memberOrder = party.members.map((m) => String(m._id));
+
+  const balances = computeBalances(requests, memberOrder);
+
+  // The 10 most recent confirmed payments, newest first
+  const recentPayments = requests
+    .filter((r) => r.status === 'paid')
+    .map((r) => ({
+      _id: r._id,
+      receipt: r.receipt,
+      memberId: r.memberId,
+      payerId: r.payerId,
+      amountCents: r.amountCents,
+      paidAt: r.history.filter((h) => h.status === 'paid').pop().at, // when it was last marked paid
+    }))
+    .sort((a, b) => b.paidAt - a.paidAt)
+    .slice(0, 10);
+
+  res.json({ ...balances, recentPayments });
 };
