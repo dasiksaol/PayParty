@@ -1,3 +1,3 @@
 export const environment = {
-    apiUrl: 'https://YOUR-API.onrender.com/api/v1'
+    apiUrl: 'https://payparty-api.onrender.com/api/v1'
 };
