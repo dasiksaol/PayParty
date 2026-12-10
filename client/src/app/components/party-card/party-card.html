@@ -1,0 +1,13 @@
+<article class="card">
+  <h2>{{ party().name }}</h2>
+  <p>
+    {{ party().members.length }} {{ party().members.length === 1 ? 'member' : 'members' }}
+    @if (party().members.length > 0) { : {{ memberNames() }} }
+  </p>
+  <div class="card-actions">
+    <a [routerLink]="['/parties', party()._id, 'edit']">Edit</a>
+    <button type="button" (click)="deleteClicked.emit()" [attr.aria-label]="'Delete ' + party().name">
+      Delete
+    </button>
+  </div>
+</article>

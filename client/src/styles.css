@@ -30,3 +30,79 @@ button {
   margin-top: 1.25rem;
   padding: 0.5rem 1rem;
 }
+.page {
+  max-width: 640px;
+  margin: 2rem auto;
+}
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.page-header button {
+  margin-top: 0;
+}
+.button {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  background: #1e5eff;
+  color: #fff;
+  text-decoration: none;
+  border-radius: 6px;
+}
+.notice {
+  color: #1b5e20;
+  background: #e8f5e9;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+}
+.empty {
+  color: #555;
+  font-style: italic;
+}
+.party-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.card {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 1rem;
+}
+.card h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.15rem;
+}
+.card-actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.card-actions button {
+  margin-top: 0;
+}
+fieldset {
+  margin-top: 1.25rem;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 0.75rem 1rem 1rem;
+}
+.member-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.5rem;
+  align-items: end;
+}
+.member-row label {
+  grid-column: 1 / -1;
+}
+.member-row button {
+  margin-top: 0;
+}
+.member-row .field-error {
+  grid-column: 1 / -1;
+}

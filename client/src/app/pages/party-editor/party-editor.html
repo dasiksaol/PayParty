@@ -1,0 +1,54 @@
+<main class="page">
+  <a routerLink="/parties">← Back to parties</a>
+  <h1>{{ partyId ? 'Edit party' : 'New party' }}</h1>
+
+  @if (loading()) {
+    <p role="status">Loading party…</p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label for="name">Party name</label>
+      <input id="name" type="text" formControlName="name"
+        [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+        aria-describedby="name-error" />
+      @if (form.controls.name.touched && form.controls.name.invalid) {
+        <p id="name-error" class="field-error">
+          @if (form.controls.name.hasError('required')) { Party name is required. }
+          @else { Party name must be 60 characters or fewer. }
+        </p>
+      }
+
+      <fieldset formArrayName="members">
+        <legend>Members</legend>
+
+        @for (member of members.controls; track member; let i = $index) {
+          <div class="member-row" [formGroupName]="i">
+            <label [attr.for]="'member-' + i">Member {{ i + 1 }}</label>
+            <input [id]="'member-' + i" type="text" formControlName="name"
+              [attr.aria-invalid]="member.controls.name.touched && member.controls.name.invalid"
+              [attr.aria-describedby]="'member-error-' + i" />
+            <button type="button" (click)="removeMember(i)" [disabled]="members.length === 1"
+              [attr.aria-label]="'Remove member ' + (i + 1)">
+              Remove
+            </button>
+            @if (member.controls.name.touched && member.controls.name.invalid) {
+              <p [id]="'member-error-' + i" class="field-error">
+                @if (member.controls.name.hasError('required')) { Member name is required. }
+                @else { Member name must be 40 characters or fewer. }
+              </p>
+            }
+          </div>
+        }
+
+        <button type="button" (click)="addMember()">+ Add member</button>
+      </fieldset>
+
+      @if (serverError()) {
+        <p class="form-error" role="alert">{{ serverError() }}</p>
+      }
+
+      <button type="submit" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : (partyId ? 'Save changes' : 'Create party') }}
+      </button>
+    </form>
+  }
+</main>
