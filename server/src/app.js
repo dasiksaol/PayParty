@@ -9,7 +9,11 @@ const authRoutes = require('./routes/authRoutes');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
-app.use(cors());    //allow angular app to call 
+const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:4200')
+    .split(',')
+    .map((origin) => origin.trim());
+
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json()); //turn JSON request into req.body
 
 app.get('/api/v1/health', (req, res) => {

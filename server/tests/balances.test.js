@@ -1,0 +1,41 @@
+const { computeBalances } = require('../src/utils/balances');
+
+const order = ['cole', 'sean', 'sam'];
+const req = (memberId, payerId, amountCents, status = 'unpaid') => ({ memberId, payerId, amountCents, status });
+
+describe('computeBalances', () => {
+  test('adds up what each person still owes', () => {
+    const result = computeBalances([req('sean', 'cole', 3104), req('sean', 'cole', 719)], order);
+    expect(result.debts).toEqual([{ from: 'sean', to: 'cole', amountCents: 3823 }]);
+    expect(result.outstandingCents).toBe(3823);
+    expect(result.paidCents).toBe(0);
+  });
+
+  test('paid requests no longer count as owed', () => {
+    const result = computeBalances([req('sean', 'cole', 3104), req('sean', 'cole', 719, 'paid')], order);
+    expect(result.debts).toEqual([{ from: 'sean', to: 'cole', amountCents: 3104 }]);
+    expect(result.paidCents).toBe(719);
+  });
+
+  test('awaiting requests still count as owed (not confirmed yet)', () => {
+    const result = computeBalances([req('sean', 'cole', 500, 'awaiting')], order);
+    expect(result.debts).toEqual([{ from: 'sean', to: 'cole', amountCents: 500 }]);
+  });
+
+  test('debts between the same two people are netted', () => {
+    const result = computeBalances([req('sean', 'cole', 1000), req('cole', 'sean', 400)], order);
+    expect(result.debts).toEqual([{ from: 'sean', to: 'cole', amountCents: 600 }]);
+  });
+
+  test('member totals match the debts', () => {
+    const result = computeBalances([req('sean', 'cole', 1000), req('sam', 'sean', 250)], order);
+    const sean = result.members.find((m) => m.memberId === 'sean');
+    expect(sean).toEqual({ memberId: 'sean', owesCents: 1000, owedCents: 250, netCents: -750 });
+  });
+
+  test('everyone settled up gives no debts', () => {
+    const result = computeBalances([req('sean', 'cole', 1000, 'paid')], order);
+    expect(result.debts).toEqual([]);
+    expect(result.members.every((m) => m.netCents === 0)).toBe(true);
+  });
+});
