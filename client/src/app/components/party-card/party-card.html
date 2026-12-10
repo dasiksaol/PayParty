@@ -1,5 +1,5 @@
 <article class="card">
-  <h2>{{ party().name }}</h2>
+  <h2><a [routerLink]="['/parties', party()._id]">{{ party().name }}</a></h2>
   <p>
     {{ party().members.length }} {{ party().members.length === 1 ? 'member' : 'members' }}
     @if (party().members.length > 0) { : {{ memberNames() }} }

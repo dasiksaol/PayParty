@@ -1,0 +1,159 @@
+<main class="page">
+  <a [routerLink]="['/parties', partyId]">← Back to {{ partyName() || 'party' }}</a>
+  <h1>{{ receiptId ? 'Edit receipt' : 'New receipt' }}</h1>
+
+  @if (loading()) {
+    <p role="status">Loading…</p>
+  } @else if (loadError()) {
+    <p class="form-error" role="alert">{{ loadError() }}</p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label for="title">Title</label>
+      <input id="title" type="text" formControlName="title" placeholder="Dinner at the pizza place"
+        [attr.aria-invalid]="showError(form.controls.title)" aria-describedby="title-error" />
+      @if (showError(form.controls.title)) {
+        <p id="title-error" class="field-error">
+          @if (form.controls.title.hasError('required')) { Title is required. }
+          @else { Title must be 80 characters or fewer. }
+        </p>
+      }
+
+      <div class="two-cols">
+        <div>
+          <label for="date">Date</label>
+          <input id="date" type="date" formControlName="date" />
+        </div>
+        <div>
+          <label for="payer">Paid by</label>
+          <select id="payer" formControlName="payerId">
+            @for (m of members(); track m._id) {
+              <option [value]="m._id">{{ m.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- ITEMS -->
+      <fieldset formArrayName="items">
+        <legend>Items</legend>
+
+        @for (item of items.controls; track item; let i = $index) {
+          <div class="line" [formGroupName]="i">
+            <div class="line-fields">
+              <div>
+                <label [attr.for]="'item-name-' + i">Item {{ i + 1 }}</label>
+                <input [id]="'item-name-' + i" type="text" formControlName="name" placeholder="Pizza"
+                  [attr.aria-invalid]="showError(item.controls.name)" />
+              </div>
+              <div>
+                <label [attr.for]="'item-amount-' + i">Amount ($)</label>
+                <input [id]="'item-amount-' + i" type="text" inputmode="decimal" formControlName="amount"
+                  placeholder="0.00" [attr.aria-invalid]="showError(item.controls.amount)" />
+              </div>
+            </div>
+            @if (showError(item.controls.name)) {
+              <p class="field-error">Item name is required (60 characters max).</p>
+            }
+            @if (moneyError(item.controls.amount, 'Amount'); as msg) {
+              <p class="field-error">{{ msg }}</p>
+            }
+
+            <fieldset class="checks">
+              <legend>Split between</legend>
+              @for (m of members(); track m._id) {
+                <label>
+                  <input #box type="checkbox" [checked]="item.controls.memberIds.value.includes(m._id)"
+                    (change)="toggleMember(item, m._id, box.checked)" />
+                  {{ m.name }}
+                </label>
+              }
+              <button type="button" (click)="selectEveryone(item)">Everyone</button>
+            </fieldset>
+            @if (showError(item.controls.memberIds)) {
+              <p class="field-error">Choose at least one person for this item.</p>
+            }
+
+            <button type="button" (click)="removeItem(i)" [disabled]="items.length === 1"
+              [attr.aria-label]="'Remove item ' + (i + 1)">
+              Remove item
+            </button>
+          </div>
+        }
+
+        <button type="button" (click)="addItem()">+ Add item</button>
+      </fieldset>
+
+      <!-- FEES -->
+      <fieldset formArrayName="fees">
+        <legend>Tax, tip and other fees</legend>
+        @if (fees.length === 0) {
+          <p class="muted">No fees. Fees are shared in proportion to what each person ordered.</p>
+        }
+
+        @for (fee of fees.controls; track fee; let i = $index) {
+          <div class="line" [formGroupName]="i">
+            <div class="line-fields">
+              <div>
+                <label [attr.for]="'fee-name-' + i">Fee {{ i + 1 }}</label>
+                <input [id]="'fee-name-' + i" type="text" formControlName="name" placeholder="Tax"
+                  [attr.aria-invalid]="showError(fee.controls.name)" />
+              </div>
+              <div>
+                <label [attr.for]="'fee-amount-' + i">Amount ($)</label>
+                <input [id]="'fee-amount-' + i" type="text" inputmode="decimal" formControlName="amount"
+                  placeholder="0.00" [attr.aria-invalid]="showError(fee.controls.amount)" />
+              </div>
+            </div>
+            @if (showError(fee.controls.name)) {
+              <p class="field-error">Fee name is required (40 characters max).</p>
+            }
+            @if (moneyError(fee.controls.amount, 'Amount'); as msg) {
+              <p class="field-error">{{ msg }}</p>
+            }
+            <button type="button" (click)="removeFee(i)" [attr.aria-label]="'Remove fee ' + (i + 1)">
+              Remove fee
+            </button>
+          </div>
+        }
+
+        <button type="button" (click)="addFee()">+ Add fee</button>
+      </fieldset>
+
+      <!-- TOTAL -->
+      <label for="total">Receipt total ($)</label>
+      <input id="total" type="text" inputmode="decimal" formControlName="total" placeholder="0.00"
+        [attr.aria-invalid]="showError(form.controls.total)" aria-describedby="total-error" />
+      @if (moneyError(form.controls.total, 'Total'); as msg) {
+        <p id="total-error" class="field-error">{{ msg }}</p>
+      }
+
+      <!-- LIVE PREVIEW -->
+      <section class="preview" aria-live="polite">
+        <h2>Split preview</h2>
+        @if (preview().message) {
+          <p class="muted">{{ preview().message }}</p>
+        } @else {
+          <ul class="shares">
+            @for (row of preview().rows; track row.memberId) {
+              <li><span>{{ row.name }}</span><span>{{ money(row.amountCents) }}</span></li>
+            }
+          </ul>
+          <p class="muted">
+            Items {{ money(preview().itemsCents) }} + fees {{ money(preview().feesCents) }}
+            @if (preview().differenceCents !== 0) {
+              · the payer covers the {{ money(preview().differenceCents) }} difference
+            }
+          </p>
+        }
+      </section>
+
+      @if (serverError()) {
+        <p class="form-error" role="alert">{{ serverError() }}</p>
+      }
+
+      <button type="submit" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : (receiptId ? 'Save changes' : 'Add receipt') }}
+      </button>
+    </form>
+  }
+</main>
