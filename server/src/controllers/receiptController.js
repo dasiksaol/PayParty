@@ -1,0 +1,155 @@
+const Party = require("../models/Party");
+const Receipt = require("../models/Receipt");
+const AppError = require("../utils/AppError");
+const { computeShares } = require("../utils/split");
+
+// The party must exist AND belong to the signed-in user
+async function loadParty(req) {
+  const party = await Party.findOne({
+    _id: req.params.partyId,
+    owner: req.user._id,
+  });
+  if (!party) throw new AppError("Party not found", 404);
+  return party;
+}
+
+// Validate the request body and compute everyone's share
+function buildReceipt(party, body) {
+  const { title, date, payerId, items, fees = [], totalCents } = body;
+
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new AppError("A receipt needs at least one item", 400);
+  }
+  if (!Array.isArray(fees)) {
+    throw new AppError("Fees must be a list", 400);
+  }
+
+  const memberOrder = party.members.map((m) => String(m._id));
+  const isMember = (id) => memberOrder.includes(String(id));
+
+  if (!isMember(payerId)) {
+    throw new AppError("The payer must be a member of this party", 400);
+  }
+
+  const isCents = (value, min) => Number.isInteger(value) && value >= min;
+  if (!isCents(totalCents, 1)) {
+    throw new AppError(
+      "Receipt total must be a positive amount with at most 2 decimal places",
+      400,
+    );
+  }
+
+  for (const item of items) {
+    if (!isCents(item.amountCents, 1)) {
+      throw new AppError(
+        `"${item.name || "Item"}" needs a positive amount with at most 2 decimal places`,
+        400,
+      );
+    }
+    if (!Array.isArray(item.memberIds) || item.memberIds.length === 0) {
+      throw new AppError(
+        `Choose at least one person for "${item.name || "each item"}"`,
+        400,
+      );
+    }
+    if (!item.memberIds.every(isMember)) {
+      throw new AppError(
+        "Items can only be split between members of this party",
+        400,
+      );
+    }
+  }
+  for (const fee of fees) {
+    if (!isCents(fee.amountCents, 0)) {
+      throw new AppError(
+        `"${fee.name || "Fee"}" must be an amount with at most 2 decimal places`,
+        400,
+      );
+    }
+  }
+
+  const cleanItems = items.map((i) => ({
+    name: i.name,
+    amountCents: i.amountCents,
+    memberIds: [...new Set(i.memberIds.map(String))], // remove duplicates
+  }));
+  const cleanFees = fees.map((f) => ({
+    name: f.name,
+    amountCents: f.amountCents,
+  }));
+
+  const shares = computeShares({
+    items: cleanItems,
+    fees: cleanFees,
+    totalCents,
+    payerId: String(payerId),
+    memberOrder,
+  });
+
+  const data = {
+    title,
+    payerId,
+    items: cleanItems,
+    fees: cleanFees,
+    totalCents,
+    shares,
+  };
+  if (date !== undefined) data.date = date; // keep the existing date if none was sent
+  return data;
+}
+
+exports.listReceipts = async (req, res) => {
+  const party = await loadParty(req);
+  const receipts = await Receipt.find({ party: party._id }).sort({
+    date: -1,
+    createdAt: -1,
+  });
+  res.json(receipts);
+};
+
+exports.getReceipt = async (req, res) => {
+  const party = await loadParty(req);
+  const receipt = await Receipt.findOne({
+    _id: req.params.receiptId,
+    party: party._id,
+  });
+  if (!receipt) throw new AppError("Receipt not found", 404);
+  res.json(receipt);
+};
+
+exports.createReceipt = async (req, res) => {
+  const party = await loadParty(req);
+  const receipt = await Receipt.create({
+    ...buildReceipt(party, req.body),
+    party: party._id,
+  });
+  res.status(201).json(receipt);
+};
+
+exports.updateReceipt = async (req, res) => {
+  const party = await loadParty(req);
+  const receipt = await Receipt.findOne({
+    _id: req.params.receiptId,
+    party: party._id,
+  });
+  if (!receipt) throw new AppError("Receipt not found", 404);
+
+  // Later: if anyone has paid for this receipt, refuse with 409 (receipt is locked)
+
+  Object.assign(receipt, buildReceipt(party, req.body));
+  await receipt.save();
+  res.json(receipt);
+};
+
+exports.deleteReceipt = async (req, res) => {
+  const party = await loadParty(req);
+
+  // Later: if anyone has paid for this receipt, refuse with 409 (receipt is locked)
+
+  const receipt = await Receipt.findOneAndDelete({
+    _id: req.params.receiptId,
+    party: party._id,
+  });
+  if (!receipt) throw new AppError("Receipt not found", 404);
+  res.status(204).end();
+};
