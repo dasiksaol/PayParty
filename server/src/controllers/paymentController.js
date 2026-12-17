@@ -1,7 +1,7 @@
-const Party = require('../models/Party');
 const PaymentRequest = require('../models/PaymentRequest');
 const AppError = require('../utils/AppError');
 const { computeBalances } = require('../utils/balances');
+const { loadParty, same } = require('../utils/access');
 
 // Which status changes are allowed
 const NEXT = {
@@ -10,14 +10,8 @@ const NEXT = {
   paid: ['unpaid'], // undo a mistake
 };
 
-async function loadParty(req) {
-  const party = await Party.findOne({ _id: req.params.partyId, owner: req.user._id });
-  if (!party) throw new AppError('Party not found', 404);
-  return party;
-}
-
 exports.listPayments = async (req, res) => {
-  const party = await loadParty(req);
+  const { party } = await loadParty(req.params.partyId, req.user);
   const filter = { party: party._id };
   if (req.query.receipt) filter.receipt = String(req.query.receipt);
 
@@ -26,7 +20,7 @@ exports.listPayments = async (req, res) => {
 };
 
 exports.updatePaymentStatus = async (req, res) => {
-  const party = await loadParty(req);
+  const { party, isManager, me } = await loadParty(req.params.partyId, req.user);
   const payment = await PaymentRequest.findOne({ _id: req.params.paymentId, party: party._id });
   if (!payment) throw new AppError('Payment request not found', 404);
 
@@ -38,6 +32,18 @@ exports.updatePaymentStatus = async (req, res) => {
     throw new AppError(`A payment can't go from ${payment.status} to ${status}`, 400);
   }
 
+  // Who may change it:
+  //  - the owner or a mod, and the person who is owed (the payer): any allowed change
+  //  - the person who owes: only "I sent it" (unpaid -> awaiting) or take it back (awaiting -> unpaid)
+  const isPayer = me && same(payment.payerId, me._id);
+  const isDebtor = me && same(payment.memberId, me._id);
+  const debtorMove =
+    (payment.status === 'unpaid' && status === 'awaiting') ||
+    (payment.status === 'awaiting' && status === 'unpaid');
+  if (!(isManager || isPayer || (isDebtor && debtorMove))) {
+    throw new AppError('Only the person who is owed, a mod or the owner can do that', 403);
+  }
+
   payment.status = status;
   payment.history.push({ status });
   await payment.save();
@@ -45,7 +51,7 @@ exports.updatePaymentStatus = async (req, res) => {
 };
 
 exports.getBalances = async (req, res) => {
-  const party = await loadParty(req);
+  const { party } = await loadParty(req.params.partyId, req.user);
   const requests = await PaymentRequest.find({ party: party._id });
   const memberOrder = party.members.map((m) => String(m._id));
 

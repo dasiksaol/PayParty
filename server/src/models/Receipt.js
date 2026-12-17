@@ -36,6 +36,7 @@ const receiptSchema = new mongoose.Schema(
     fees: [feeSchema],
     totalCents: cents('Receipt total', 1),
     shares: [shareSchema],
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: true }
 );

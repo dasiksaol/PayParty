@@ -1,0 +1,149 @@
+// End-to-end check of the whole app against a RUNNING server.
+// Usage (with `npm run dev` running in another terminal):
+//   node scripts/smoke.js
+// It makes 3 throwaway accounts in whatever database the server uses (use the dev one!).
+const BASE = process.env.API || 'http://localhost:3000/api/v1';
+const tag = Date.now().toString(36);
+let failures = 0;
+
+async function call(method, path, token, body) {
+  const res = await fetch(BASE + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  return { status: res.status, body: text ? JSON.parse(text) : null };
+}
+
+function check(label, ok, extra) {
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}`);
+  if (!ok) {
+    failures++;
+    if (extra !== undefined) console.log('      got:', JSON.stringify(extra));
+  }
+}
+
+async function register(name) {
+  const email = `${name.toLowerCase()}-${tag}@smoke.test`;
+  const r = await call('POST', '/auth/register', null, { name, email, password: 'password123' });
+  if (r.status !== 201) throw new Error(`register ${name} failed: ${JSON.stringify(r.body)}`);
+  return { token: r.body.token, email, name };
+}
+
+(async () => {
+  const owner = await register('Owner');
+  const sean = await register('Sean');
+  const mia = await register('Mia');
+  const stranger = await register('Stranger');
+
+  // Owner makes a party and invites Sean by email
+  let r = await call('POST', '/parties', owner.token, {
+    name: `Smoke ${tag}`,
+    members: [{ name: 'Sean', email: sean.email, userId: '64b000000000000000000000', role: 'mod' }],
+  });
+  check('owner creates party', r.status === 201, r.body);
+  const party = r.body;
+  check('owner was added as a member automatically', party.members.length === 2 && party.myRole === 'owner', party.members);
+  const seanMember = party.members.find((m) => m.email === sean.email);
+  check('sneaky userId/role ignored', seanMember.userId === null && seanMember.role === 'member', seanMember);
+
+  r = await call('POST', '/parties', owner.token, { name: 'Bad', members: [{ name: 'No email' }] });
+  check('member without email is rejected (400)', r.status === 400, r.body);
+
+  // Sean sees and accepts the invite
+  r = await call('GET', '/invites', sean.token);
+  check('Sean sees the invite', r.body.some((i) => i.partyId === party._id), r.body);
+  r = await call('GET', `/parties/${party._id}`, sean.token);
+  check('Sean cannot see the party before accepting (404)', r.status === 404, r.status);
+  r = await call('POST', `/invites/${party._id}/accept`, sean.token);
+  check('Sean accepts', r.status === 200, r.body);
+  r = await call('GET', `/parties/${party._id}`, sean.token);
+  check('Sean can see the party now as member', r.status === 200 && r.body.myRole === 'member', r.body);
+  check('members do not see the invite code', r.body.inviteCode === undefined);
+  r = await call('PATCH', `/parties/${party._id}`, sean.token, { name: 'hack' });
+  check('Sean cannot edit the party (403)', r.status === 403, r.status);
+
+  // Invite link + approval for Mia
+  r = await call('POST', `/parties/${party._id}/invite-link`, sean.token);
+  check('member cannot make an invite link (403)', r.status === 403, r.status);
+  r = await call('POST', `/parties/${party._id}/invite-link`, owner.token);
+  check('owner makes an invite link', r.status === 200 && r.body.inviteCode.length === 16, r.body);
+  const code = r.body.inviteCode;
+  r = await call('GET', `/invites/code/${code}`, mia.token);
+  check('Mia previews the link', r.status === 200 && r.body.status === 'none', r.body);
+  r = await call('POST', `/invites/code/${code}/request`, mia.token);
+  check('Mia asks to join', r.status === 201, r.body);
+  r = await call('POST', `/invites/code/${code}/request`, mia.token);
+  check('asking twice gives 409', r.status === 409, r.status);
+  r = await call('GET', `/parties/${party._id}/join-requests`, owner.token);
+  check('owner sees Mia’s request', r.status === 200 && r.body[0]?.user?.email === mia.email, r.body);
+  const requestId = r.body[0]?._id;
+
+  // Promote Sean to mod; Sean approves Mia
+  r = await call('PATCH', `/parties/${party._id}/members/${seanMember._id}/role`, owner.token, { role: 'mod' });
+  check('owner makes Sean a mod', r.status === 200, r.body);
+  r = await call('POST', `/parties/${party._id}/join-requests/${requestId}/approve`, sean.token);
+  check('mod Sean approves Mia', r.status === 200 && r.body.members.length === 3, r.body);
+  r = await call('GET', '/parties', mia.token);
+  check('Mia now sees the party', r.body.some((p) => p._id === party._id), r.body);
+
+  // Turn the link off
+  await call('DELETE', `/parties/${party._id}/invite-link`, owner.token);
+  r = await call('GET', `/invites/code/${code}`, stranger.token);
+  check('old link stops working (404)', r.status === 404, r.status);
+  r = await call('GET', `/parties/${party._id}`, stranger.token);
+  check('stranger cannot see the party (404)', r.status === 404, r.status);
+
+  // Mia adds a receipt she paid; Sean and the owner owe her
+  r = await call('GET', `/parties/${party._id}`, owner.token);
+  const members = r.body.members;
+  const idOf = (email) => members.find((m) => m.email === email)._id;
+  const ownerId = members.find((m) => m.name === 'Owner')._id;
+  r = await call('POST', `/parties/${party._id}/receipts`, mia.token, {
+    title: 'Pizza',
+    payerId: idOf(mia.email),
+    totalCents: 3000,
+    items: [{ name: 'Pizza', amountCents: 3000, memberIds: [ownerId, idOf(sean.email), idOf(mia.email)] }],
+    fees: [],
+  });
+  check('a member can add a receipt', r.status === 201, r.body);
+  const receipt = r.body;
+
+  r = await call('GET', `/parties/${party._id}/payments`, sean.token);
+  const seanPay = r.body.find((p) => p.memberId === idOf(sean.email));
+  const ownerPay = r.body.find((p) => p.memberId === ownerId);
+  check('payment requests were made', !!seanPay && !!ownerPay, r.body);
+
+  r = await call('PATCH', `/parties/${party._id}/payments/${ownerPay._id}`, sean.token, { status: 'awaiting' });
+  check('mod can change any payment', r.status === 200, r.body);
+  r = await call('PATCH', `/parties/${party._id}/payments/${ownerPay._id}`, owner.token, { status: 'unpaid' });
+  check('owner takes it back', r.status === 200, r.body);
+
+  // Demote Sean, then he can only mark his own as sent
+  await call('PATCH', `/parties/${party._id}/members/${seanMember._id}/role`, owner.token, { role: 'member' });
+  r = await call('PATCH', `/parties/${party._id}/payments/${ownerPay._id}`, sean.token, { status: 'awaiting' });
+  check('plain member cannot change someone else’s payment (403)', r.status === 403, r.status);
+  r = await call('PATCH', `/parties/${party._id}/payments/${seanPay._id}`, sean.token, { status: 'paid' });
+  check('member cannot mark own payment Paid (403)', r.status === 403, r.status);
+  r = await call('PATCH', `/parties/${party._id}/payments/${seanPay._id}`, sean.token, { status: 'awaiting' });
+  check('member marks own payment as sent', r.status === 200, r.body);
+  r = await call('PATCH', `/parties/${party._id}/payments/${seanPay._id}`, mia.token, { status: 'paid' });
+  check('the person owed (Mia) confirms it', r.status === 200 && r.body.status === 'paid', r.body);
+
+  r = await call('PATCH', `/parties/${party._id}/receipts/${receipt._id}`, mia.token, { ...receipt, title: 'x' });
+  check('receipt is locked after payment (409)', r.status === 409, r.status);
+
+  r = await call('GET', `/parties/${party._id}/balances`, sean.token);
+  check('balances: owner still owes Mia $10', r.status === 200 && r.body.debts.length === 1 && r.body.debts[0].amountCents === 1000, r.body);
+
+  // Clean up
+  r = await call('DELETE', `/parties/${party._id}`, owner.token);
+  check('owner deletes the test party', r.status === 204, r.status);
+
+  console.log(failures === 0 ? '\nAll checks passed.' : `\n${failures} check(s) failed.`);
+  process.exit(failures === 0 ? 0 : 1);
+})().catch((err) => {
+  console.error('Smoke test crashed:', err.message);
+  process.exit(1);
+});

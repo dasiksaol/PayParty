@@ -4,15 +4,12 @@ const AppError = require("../utils/AppError");
 const { computeShares } = require("../utils/split");
 const { syncRequests, assertUnlocked } = require("../utils/payments");
 const PaymentRequest = require("../models/PaymentRequest");
+const { loadParty, same } = require('../utils/access');
 
-// The party must exist AND belong to the signed-in user
-async function loadParty(req) {
-  const party = await Party.findOne({
-    _id: req.params.partyId,
-    owner: req.user._id,
-  });
-  if (!party) throw new AppError("Party not found", 404);
-  return party;
+// Owner, mods, or whoever added the receipt can change it
+function assertCanEdit(access, receipt, user) {
+  if (access.isManager || same(receipt.createdBy, user._id)) return;
+  throw new AppError("Only the person who added this receipt, a mod or the owner can change it", 403);
 }
 
 // Validate the request body and compute everyone's share
@@ -101,7 +98,7 @@ function buildReceipt(party, body) {
 }
 
 exports.listReceipts = async (req, res) => {
-  const party = await loadParty(req);
+  const { party } = await loadParty(req.params.partyId, req.user);
   const receipts = await Receipt.find({ party: party._id }).sort({
     date: -1,
     createdAt: -1,
@@ -110,7 +107,7 @@ exports.listReceipts = async (req, res) => {
 };
 
 exports.getReceipt = async (req, res) => {
-  const party = await loadParty(req);
+  const { party } = await loadParty(req.params.partyId, req.user);
   const receipt = await Receipt.findOne({
     _id: req.params.receiptId,
     party: party._id,
@@ -120,22 +117,25 @@ exports.getReceipt = async (req, res) => {
 };
 
 exports.createReceipt = async (req, res) => {
-  const party = await loadParty(req);
+  const { party } = await loadParty(req.params.partyId, req.user); // any member can add one
   const receipt = await Receipt.create({
     ...buildReceipt(party, req.body),
     party: party._id,
+    createdBy: req.user._id,
   });
   await syncRequests(receipt); // one payment request per person who owes
   res.status(201).json(receipt);
 };
 
 exports.updateReceipt = async (req, res) => {
-  const party = await loadParty(req);
+  const access = await loadParty(req.params.partyId, req.user);
+  const { party } = access;
   const receipt = await Receipt.findOne({
     _id: req.params.receiptId,
     party: party._id,
   });
   if (!receipt) throw new AppError("Receipt not found", 404);
+  assertCanEdit(access, receipt, req.user);
 
   await assertUnlocked(receipt._id); // 409 once anyone has paid
 
@@ -146,12 +146,14 @@ exports.updateReceipt = async (req, res) => {
 };
 
 exports.deleteReceipt = async (req, res) => {
-  const party = await loadParty(req);
+  const access = await loadParty(req.params.partyId, req.user);
+  const { party } = access;
   const receipt = await Receipt.findOne({
     _id: req.params.receiptId,
     party: party._id,
   });
   if (!receipt) throw new AppError("Receipt not found", 404);
+  assertCanEdit(access, receipt, req.user);
 
   await assertUnlocked(receipt._id); // 409 once anyone has paid
 

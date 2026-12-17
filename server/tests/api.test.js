@@ -47,4 +47,10 @@ describe('API', () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('Request body is not valid JSON');
   });
+
+  test('invites need a login too', async () => {
+    expect((await request(app).get('/api/v1/invites')).status).toBe(401);
+    expect((await request(app).get('/api/v1/invites/code/abc')).status).toBe(401);
+    expect((await request(app).post('/api/v1/parties/x/invite-link')).status).toBe(401);
+  });
 });

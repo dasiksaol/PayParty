@@ -7,8 +7,41 @@ const memberSchema = new mongoose.Schema({
         trim: true,
         maxlength: [40, 'Member name must be 40 characters or fewer'],  
     },
+    email: {
+            type: String,
+            // Not required here so parties made before emails existed still load and save.
+            // New members must have one: partyController.cleanMembers checks that.
+            lowercase: true,
+            trim: true,
+            match: [/^\S+@\S+\.\S+$/, 'Member email is not valid'],
+    },
+
+    userId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        default: null,
+    },
+
+    role: {
+        type: String,
+        enum: ['member', 'mod'],
+        default: 'member',
+    },
 });
 
+const joinRequestSchema = new mongoose.Schema(
+    {
+        user: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+            required: true,
+        },
+        requestedAt: {
+            type: Date,
+            default: Date.now,
+        },
+    }
+)
 const partySchema = new mongoose.Schema(
     {
         name: {
@@ -26,6 +59,19 @@ const partySchema = new mongoose.Schema(
             required: true,
             index: true,
         },
+
+        inviteCode: {
+            type: String,
+            unique: true,
+            sparse: true,
+
+        },
+
+        inviteExpiresAt: {
+            type: Date,
+        },
+
+        joinRequests: [joinRequestSchema],
     },
     {timestamps: true}  
 );
