@@ -44,5 +44,5 @@
     </button>
   </form>
 
-  <p>Already have an account? <a routerLink="/login">Log in</a></p>
+  <p>Already have an account? <a routerLink="/login" [queryParams]="{ returnUrl: returnUrl }">Log in</a></p>
 </main>

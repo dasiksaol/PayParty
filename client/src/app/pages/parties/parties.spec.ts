@@ -46,4 +46,21 @@ describe('Parties page', () => {
     await fixture.whenStable();
     expect(text()).toContain('Cannot reach the server');
   });
+
+  it('shows email invites and accepts one', async () => {
+    http.expectOne(url).flush([]);
+    http.expectOne(`${environment.apiUrl}/invites`).flush([
+      { partyId: 'p9', partyName: 'Ski trip', memberName: 'Sean', ownerName: 'Cole' },
+    ]);
+    await fixture.whenStable();
+    expect(text()).toContain("You're invited");
+    expect(text()).toContain('Ski trip');
+
+    const accept = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Accept',
+    )!;
+    accept.click();
+    const req = http.expectOne(`${environment.apiUrl}/invites/p9/accept`);
+    expect(req.request.method).toBe('POST');
+  });
 });

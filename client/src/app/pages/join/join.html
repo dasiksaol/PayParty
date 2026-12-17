@@ -1,0 +1,34 @@
+<main class="auth-page">
+  @if (loading()) {
+    <p role="status">Checking invite link…</p>
+  } @else if (preview(); as p) {
+    <h1>Join {{ p.partyName }}</h1>
+    <p class="muted">{{ p.ownerName }} invited you to split bills in this party.</p>
+
+    @switch (p.status) {
+      @case ('member') {
+        <p class="notice" role="status">You're already in this party.</p>
+        <a class="button" [routerLink]="['/parties', p.partyId]">Open party</a>
+      }
+      @case ('requested') {
+        <p class="notice" role="status">
+          Request sent. You'll see the party in your list once the owner or a mod approves it.
+        </p>
+        <a routerLink="/parties">Go to my parties</a>
+      }
+      @default {
+        <button type="button" (click)="askToJoin()" [disabled]="sending()">
+          {{ sending() ? 'Sending…' : 'Ask to join' }}
+        </button>
+      }
+    }
+    @if (error()) {
+      <p class="form-error" role="alert">{{ error() }}</p>
+    }
+  } @else {
+    <h1>Invite link</h1>
+    <p class="form-error" role="alert">{{ error() }}</p>
+    <p class="muted">Ask the person who sent it for a new link.</p>
+    <a routerLink="/parties">Go to my parties</a>
+  }
+</main>

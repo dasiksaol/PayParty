@@ -14,6 +14,7 @@ import { forkJoin, of } from 'rxjs';
 import { Member, PartyService } from '../../core/party.service';
 import { Receipt, ReceiptInput, ReceiptService } from '../../core/receipt.service';
 import { errorMessage } from '../../core/error-message';
+import { AuthService } from '../../core/auth.service';
 import { centsToInput, formatCents, moneyValidator, toCents } from '../../core/money';
 import { SplitInput, previewSplit } from '../../core/split-preview';
 
@@ -54,6 +55,7 @@ export class ReceiptEditor implements OnInit {
   private receiptService = inject(ReceiptService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private auth = inject(AuthService);
 
   partyId = '';
   receiptId: string | null = null;
@@ -153,7 +155,9 @@ export class ReceiptEditor implements OnInit {
         if (receipt) {
           this.fillForm(receipt);
         } else {
-          this.form.controls.payerId.setValue(party.members[0]?._id ?? '');
+          // Default payer: me (if I'm linked to a member), otherwise the first member
+          const me = party.members.find((m) => m.userId && m.userId === this.auth.user()?.id);
+          this.form.controls.payerId.setValue(me?._id ?? party.members[0]?._id ?? '');
           this.addItem();
         }
         this.loading.set(false);

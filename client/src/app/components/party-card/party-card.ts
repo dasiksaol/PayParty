@@ -13,4 +13,6 @@ export class PartyCard {
   deleteClicked = output<void>();
 
   memberNames = computed(() => this.party().members.map((m) => m.name).join(', '));
+  // Older responses have no myRole: treat those as mine (they could only be owned parties)
+  isOwner = computed(() => (this.party().myRole ?? 'owner') === 'owner');
 }

@@ -23,6 +23,13 @@ const userSchema = new mongoose.Schema(
             required: true,
             select: false,
         },
+
+        // Forgot password: we store only a hash of the emailed token
+        resetTokenHash: { type: String, select: false },
+        resetTokenExpires: { type: Date, select: false },
+
+        // Login tokens issued before this moment stop working (set when the password changes)
+        passwordChangedAt: { type: Date },
     },
     { timestamps: true }
 );

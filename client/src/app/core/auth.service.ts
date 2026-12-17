@@ -37,6 +37,18 @@ export class AuthService {
         .pipe(tap((res) => this.saveSession(res)));
     }
 
+    // Always answers with the same message, whether or not the email has an account
+    forgotPassword(email: string): Observable<{ message: string }> {
+        return this.http.post<{ message: string }>(`${this.url}/forgot-password`, { email });
+    }
+
+    // Sets the new password and logs the user straight in
+    resetPassword(token: string, password: string): Observable<AuthResponse> {
+        return this.http
+        .post<AuthResponse>(`${this.url}/reset-password`, { token, password })
+        .pipe(tap((res) => this.saveSession(res)));
+    }
+
     logout(): void {
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(USER_KEY);

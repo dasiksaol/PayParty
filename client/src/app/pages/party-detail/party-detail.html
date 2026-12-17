@@ -11,9 +11,20 @@
   } @else if (party(); as p) {
     <header class="page-header">
       <h1>{{ p.name }}</h1>
-      <a [routerLink]="['/parties', p._id, 'edit']">Edit party</a>
+      @if (isOwner()) {
+        <a [routerLink]="['/parties', p._id, 'edit']">Edit party</a>
+      } @else {
+        <span class="badge payer">{{ myRole() === 'mod' ? 'You are a mod' : 'You are a member' }}</span>
+      }
     </header>
-    <p>Members: {{ memberList() }}</p>
+
+    @if (mySummary(); as me) {
+      <p class="summary">
+        @if (me.owesCents > 0) { You owe <strong>{{ money(me.owesCents) }}</strong>. }
+        @if (me.owedCents > 0) { You're owed <strong>{{ money(me.owedCents) }}</strong>. }
+        @if (me.owesCents === 0 && me.owedCents === 0) { You're all settled up. }
+      </p>
+    }
 
     <a class="button" [routerLink]="['/parties', p._id, 'receipts', 'new']">+ Add receipt</a>
 
@@ -24,6 +35,105 @@
       <p class="form-error" role="alert">{{ actionError() }}</p>
     }
 
+    <!-- ---------- Members, invite link, join requests ---------- -->
+    <section class="panel" aria-labelledby="members-heading">
+      <h2 id="members-heading">Members</h2>
+      <ul class="shares">
+        @for (m of p.members; track m._id) {
+          <li>
+            <span>
+              {{ m.name }}@if (m._id === myMemberId()) { (you)}
+              @if (m.email && isManager()) { <span class="muted">· {{ m.email }}</span> }
+            </span>
+            <span class="pay-inline">
+              <span class="badge" [class.paid]="!!m.userId" [class.awaiting]="!m.userId">{{ memberStatus(m) }}</span>
+              @if (isOwner() && m.userId && m.userId !== p.owner) {
+                <button type="button" (click)="toggleMod(m)" [disabled]="busy()">
+                  {{ m.role === 'mod' ? 'Remove mod' : 'Make mod' }}
+                </button>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+
+      @if (isManager()) {
+        <h3>Invite link</h3>
+        @if (p.inviteCode && !linkExpired()) {
+          <p class="muted">
+            Anyone with this link can ask to join. You or a mod approve each request.
+            Expires {{ p.inviteExpiresAt | date: 'mediumDate' }}.
+          </p>
+          <div class="link-row">
+            <input type="text" readonly [value]="inviteUrl()" aria-label="Invite link" (focus)="$any($event.target).select()" />
+            <button type="button" (click)="copyLink()">{{ copied() ? 'Copied!' : 'Copy' }}</button>
+          </div>
+          <div class="card-actions">
+            <button type="button" (click)="makeLink()" [disabled]="busy()">New link</button>
+            <button type="button" (click)="turnOffLink()" [disabled]="busy()">Turn off</button>
+          </div>
+        } @else {
+          @if (linkExpired()) { <p class="muted">The last invite link expired.</p> }
+          <button type="button" (click)="makeLink()" [disabled]="busy()">Create invite link</button>
+        }
+
+        @if (joinRequests().length > 0) {
+          <h3>Asking to join</h3>
+          <ul class="shares">
+            @for (r of joinRequests(); track r._id) {
+              <li>
+                <span>{{ r.user.name }} <span class="muted">· {{ r.user.email }}</span></span>
+                <span class="pay-inline">
+                  <button type="button" (click)="approve(r)" [disabled]="busy()">Approve</button>
+                  <button type="button" (click)="decline(r)" [disabled]="busy()">Decline</button>
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
+
+    <!-- ---------- Balances ---------- -->
+    @if (balances(); as b) {
+      <section class="panel" aria-labelledby="balances-heading">
+        <h2 id="balances-heading">Balances</h2>
+
+        @if (b.debts.length === 0) {
+          <p class="empty">Everyone is settled up.</p>
+        } @else {
+          <ul class="shares">
+            @for (d of b.debts; track d.from + d.to) {
+              <li>
+                <span><strong>{{ memberName(d.from) }}</strong> owes <strong>{{ memberName(d.to) }}</strong></span>
+                <span>{{ money(d.amountCents) }}</span>
+              </li>
+            }
+          </ul>
+        }
+        <p class="muted">
+          {{ money(b.paidCents) }} paid back · {{ money(b.outstandingCents) }} still outstanding
+        </p>
+
+        @if (b.recentPayments.length > 0) {
+          <h3>Recent payments</h3>
+          <ul class="shares">
+            @for (pay of b.recentPayments; track pay._id) {
+              <li>
+                <span>
+                  {{ memberName(pay.memberId) }} paid {{ memberName(pay.payerId) }}
+                  for {{ receiptTitle(pay.receipt) }} · {{ pay.paidAt | date: 'mediumDate' }}
+                </span>
+                <span>{{ money(pay.amountCents) }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    <!-- ---------- Receipts ---------- -->
+    <h2>Receipts</h2>
     @if (receipts().length === 0) {
       <p class="empty">No receipts yet. Add one to split it between members.</p>
     } @else {
@@ -35,7 +145,7 @@
       <ul class="receipt-list">
         @for (r of receipts(); track r._id) {
           <li class="card">
-            <h2>{{ r.title }}</h2>
+            <h3>{{ r.title }}</h3>
             <p class="meta">
               {{ r.date | date: 'mediumDate' : 'UTC' }} · {{ money(r.totalCents) }} ·
               Paid by {{ memberName(r.payerId) }}
@@ -43,7 +153,7 @@
 
             <ul class="shares" [attr.aria-label]="'Shares for ' + r.title">
               @for (s of r.shares; track s.memberId) {
-                <li>
+                <li [class.mine]="s.memberId === myMemberId()">
                   <span>{{ memberName(s.memberId) }}</span>
                   <span>{{ money(s.amountCents) }}</span>
 
@@ -55,35 +165,52 @@
 
                       @switch (pay.status) {
                         @case ('unpaid') {
-                          <button type="button" (click)="setStatus(pay, 'awaiting')"
-                            [disabled]="busyPaymentId() === pay._id"
-                            [attr.aria-label]="memberName(s.memberId) + ' says they sent it'">
-                            Mark sent
-                          </button>
-                          <button type="button" (click)="setStatus(pay, 'paid')"
-                            [disabled]="busyPaymentId() === pay._id"
-                            [attr.aria-label]="'Mark ' + memberName(s.memberId) + ' as paid'">
-                            Mark paid
-                          </button>
+                          @if (canManagePayment(pay)) {
+                            <button type="button" (click)="setStatus(pay, 'awaiting')"
+                              [disabled]="busyPaymentId() === pay._id"
+                              [attr.aria-label]="memberName(s.memberId) + ' says they sent it'">
+                              Mark sent
+                            </button>
+                            <button type="button" (click)="setStatus(pay, 'paid')"
+                              [disabled]="busyPaymentId() === pay._id"
+                              [attr.aria-label]="'Mark ' + memberName(s.memberId) + ' as paid'">
+                              Mark paid
+                            </button>
+                          } @else if (isMyDebt(pay)) {
+                            <button type="button" (click)="setStatus(pay, 'awaiting')"
+                              [disabled]="busyPaymentId() === pay._id">
+                              I sent it
+                            </button>
+                          }
                         }
                         @case ('awaiting') {
-                          <button type="button" (click)="setStatus(pay, 'paid')"
-                            [disabled]="busyPaymentId() === pay._id"
-                            [attr.aria-label]="'Confirm ' + memberName(s.memberId) + ' paid'">
-                            Confirm
-                          </button>
-                          <button type="button" (click)="setStatus(pay, 'unpaid')"
-                            [disabled]="busyPaymentId() === pay._id"
-                            [attr.aria-label]="'Reject ' + memberName(s.memberId) + '\'s payment'">
-                            Reject
-                          </button>
+                          @if (canManagePayment(pay)) {
+                            <button type="button" (click)="setStatus(pay, 'paid')"
+                              [disabled]="busyPaymentId() === pay._id"
+                              [attr.aria-label]="'Confirm ' + memberName(s.memberId) + ' paid'">
+                              Confirm
+                            </button>
+                            <button type="button" (click)="setStatus(pay, 'unpaid')"
+                              [disabled]="busyPaymentId() === pay._id"
+                              [attr.aria-label]="'Reject ' + memberName(s.memberId) + '\'s payment'">
+                              Reject
+                            </button>
+                          } @else if (isMyDebt(pay)) {
+                            <span class="muted">Waiting for {{ memberName(r.payerId) }} to confirm</span>
+                            <button type="button" (click)="setStatus(pay, 'unpaid')"
+                              [disabled]="busyPaymentId() === pay._id">
+                              Take back
+                            </button>
+                          }
                         }
                         @case ('paid') {
-                          <button type="button" (click)="setStatus(pay, 'unpaid')"
-                            [disabled]="busyPaymentId() === pay._id"
-                            [attr.aria-label]="'Undo ' + memberName(s.memberId) + '\'s payment'">
-                            Undo
-                          </button>
+                          @if (canManagePayment(pay)) {
+                            <button type="button" (click)="setStatus(pay, 'unpaid')"
+                              [disabled]="busyPaymentId() === pay._id"
+                              [attr.aria-label]="'Undo ' + memberName(s.memberId) + '\'s payment'">
+                              Undo
+                            </button>
+                          }
                         }
                       }
                     }
@@ -94,7 +221,7 @@
 
             @if (isLocked(r)) {
               <p class="muted">Locked: a payment has been made, so this receipt can't be edited or deleted.</p>
-            } @else {
+            } @else if (canEditReceipt(r)) {
               <div class="card-actions">
                 <a [routerLink]="['/parties', p._id, 'receipts', r._id, 'edit']">Edit</a>
                 <button type="button" (click)="remove(r)" [attr.aria-label]="'Delete ' + r.title">

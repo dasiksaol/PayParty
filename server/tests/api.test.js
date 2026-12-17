@@ -53,4 +53,17 @@ describe('API', () => {
     expect((await request(app).get('/api/v1/invites/code/abc')).status).toBe(401);
     expect((await request(app).post('/api/v1/parties/x/invite-link')).status).toBe(401);
   });
+
+  test('forgot password needs an email (400)', async () => {
+    const res = await request(app).post('/api/v1/auth/forgot-password').send({});
+    expect(res.status).toBe(400);
+  });
+
+  test('reset password rejects a missing token or short password (400)', async () => {
+    let res = await request(app).post('/api/v1/auth/reset-password').send({ password: 'longenough' });
+    expect(res.status).toBe(400);
+    res = await request(app).post('/api/v1/auth/reset-password').send({ token: 'abc', password: 'short' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/at least 8/);
+  });
 });

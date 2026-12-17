@@ -1,5 +1,5 @@
 <main class="page">
-  <a routerLink="/parties">← Back to parties</a>
+  <a [routerLink]="partyId ? ['/parties', partyId] : ['/parties']">← Back</a>
   <h1>{{ partyId ? 'Edit party' : 'New party' }}</h1>
 
   @if (loading()) {
@@ -19,21 +19,39 @@
 
       <fieldset formArrayName="members">
         <legend>Members</legend>
+        <p class="muted">
+          Add each friend's name and the email they use (or will use) for PayParty.
+          They'll get an invite when they log in. You can also share an invite link from the party page.
+        </p>
 
         @for (member of members.controls; track member; let i = $index) {
           <div class="member-row" [formGroupName]="i">
-            <label [attr.for]="'member-' + i">Member {{ i + 1 }}</label>
-            <input [id]="'member-' + i" type="text" formControlName="name"
-              [attr.aria-invalid]="member.controls.name.touched && member.controls.name.invalid"
-              [attr.aria-describedby]="'member-error-' + i" />
+            <div>
+              <label [attr.for]="'member-' + i">Name</label>
+              <input [id]="'member-' + i" type="text" formControlName="name"
+                [attr.aria-invalid]="member.controls.name.touched && member.controls.name.invalid"
+                [attr.aria-describedby]="'member-error-' + i" />
+            </div>
+            <div>
+              <label [attr.for]="'member-email-' + i">
+                Email
+                @if (member.controls.joined.value) { <span class="badge paid">joined</span> }
+              </label>
+              <input [id]="'member-email-' + i" type="email" formControlName="email"
+                [attr.aria-invalid]="member.controls.email.touched && member.controls.email.invalid"
+                [attr.aria-describedby]="'member-error-' + i" />
+            </div>
             <button type="button" (click)="removeMember(i)" [disabled]="members.length === 1"
               [attr.aria-label]="'Remove member ' + (i + 1)">
               Remove
             </button>
-            @if (member.controls.name.touched && member.controls.name.invalid) {
+            @if ((member.controls.name.touched && member.controls.name.invalid) ||
+                 (member.controls.email.touched && member.controls.email.invalid)) {
               <p [id]="'member-error-' + i" class="field-error">
-                @if (member.controls.name.hasError('required')) { Member name is required. }
-                @else { Member name must be 40 characters or fewer. }
+                @if (member.controls.name.hasError('required')) { Name is required. }
+                @else if (member.controls.name.hasError('maxlength')) { Name must be 40 characters or fewer. }
+                @else if (member.controls.email.hasError('required')) { Email is required. }
+                @else { Enter a valid email address. }
               </p>
             }
           </div>

@@ -7,6 +7,30 @@
     </p>
   </header>
 
+  @if (invites().length > 0) {
+    <section class="invites" aria-labelledby="invites-heading">
+      <h2 id="invites-heading">You're invited</h2>
+      <ul class="shares">
+        @for (inv of invites(); track inv.partyId) {
+          <li>
+            <span>
+              <strong>{{ inv.ownerName }}</strong> added you to <strong>{{ inv.partyName }}</strong>
+              as "{{ inv.memberName }}"
+            </span>
+            <span class="pay">
+              <button type="button" (click)="accept(inv)" [disabled]="busyInvite() === inv.partyId">
+                Accept
+              </button>
+              <button type="button" (click)="decline(inv)" [disabled]="busyInvite() === inv.partyId">
+                Decline
+              </button>
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
   <a class="button" routerLink="/parties/new">+ New party</a>
 
   @if (notice()) {
@@ -21,7 +45,7 @@
       <button type="button" (click)="load()">Try again</button>
     </div>
   } @else if (parties().length === 0) {
-    <p class="empty">You have no parties yet. Create one to start splitting bills.</p>
+    <p class="empty">You have no parties yet. Create one, or ask a friend for an invite link.</p>
   } @else {
     <ul class="party-list">
       @for (party of parties(); track party._id) {

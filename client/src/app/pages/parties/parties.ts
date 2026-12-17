@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/auth.service';
 import { Party, PartyService } from '../../core/party.service';
+import { EmailInvite, InviteService } from '../../core/invite.service';
 import { errorMessage } from '../../core/error-message';
 import { PartyCard } from '../../components/party-card/party-card';
 
@@ -15,9 +16,12 @@ import { PartyCard } from '../../components/party-card/party-card';
 export class Parties implements OnInit {
   protected auth = inject(AuthService);
   private partyService = inject(PartyService);
+  private inviteService = inject(InviteService);
   private router = inject(Router);
 
   parties = signal<Party[]>([]);
+  invites = signal<EmailInvite[]>([]);
+  busyInvite = signal<string | null>(null);
   loading = signal(true);
   error = signal<string | null>(null);
   notice = signal<string | null>(history.state?.notice ?? null);
@@ -37,6 +41,44 @@ export class Parties implements OnInit {
       error: (err: HttpErrorResponse) => {
         this.error.set(errorMessage(err));
         this.loading.set(false);
+      },
+    });
+    this.loadInvites();
+  }
+
+  loadInvites(): void {
+    this.inviteService.list().subscribe({
+      next: (invites) => this.invites.set(invites),
+      error: () => this.invites.set([]), // the party list shows any real problem
+    });
+  }
+
+  accept(invite: EmailInvite): void {
+    this.busyInvite.set(invite.partyId);
+    this.inviteService.accept(invite.partyId).subscribe({
+      next: () => {
+        this.busyInvite.set(null);
+        this.notice.set(`You joined "${invite.partyName}".`);
+        this.load();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.busyInvite.set(null);
+        this.error.set(errorMessage(err));
+      },
+    });
+  }
+
+  decline(invite: EmailInvite): void {
+    if (!confirm(`Decline the invite to "${invite.partyName}"?`)) return;
+    this.busyInvite.set(invite.partyId);
+    this.inviteService.decline(invite.partyId).subscribe({
+      next: () => {
+        this.busyInvite.set(null);
+        this.invites.update((list) => list.filter((i) => i.partyId !== invite.partyId));
+      },
+      error: (err: HttpErrorResponse) => {
+        this.busyInvite.set(null);
+        this.error.set(errorMessage(err));
       },
     });
   }

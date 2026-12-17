@@ -2,7 +2,8 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { PartyService } from '../../core/party.service';
+import { Member, PartyService } from '../../core/party.service';
+import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/error-message';
 
 @Component({
@@ -16,6 +17,7 @@ export class PartyEditor implements OnInit {
   private partyService = inject(PartyService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private auth = inject(AuthService);
 
   partyId: string | null = null;
   loading = signal(false);
@@ -24,7 +26,7 @@ export class PartyEditor implements OnInit {
 
   form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(60)]],
-    members: this.fb.array([this.memberGroup()]),
+    members: this.fb.array([this.memberGroup(), this.memberGroup()]),
   });
 
   get members() {
@@ -33,14 +35,19 @@ export class PartyEditor implements OnInit {
 
   ngOnInit(): void {
     this.partyId = this.route.snapshot.paramMap.get('id');
-    if (!this.partyId) return; // "New party": start with an empty form
+    if (!this.partyId) {
+      // "New party": I'm the first member, then one empty row for a friend
+      const me = this.auth.user();
+      if (me) this.members.at(0).patchValue({ name: me.name, email: me.email });
+      return;
+    }
 
     this.loading.set(true);
     this.partyService.get(this.partyId).subscribe({
       next: (party) => {
         this.form.controls.name.setValue(party.name);
         this.members.clear();
-        party.members.forEach((m) => this.members.push(this.memberGroup(m.name, m._id)));
+        party.members.forEach((m) => this.members.push(this.memberGroup(m)));
         this.loading.set(false);
       },
       error: (err: HttpErrorResponse) => {
@@ -50,10 +57,17 @@ export class PartyEditor implements OnInit {
     });
   }
 
-  memberGroup(name = '', id = '') {
+  memberGroup(m?: Member) {
+    const joined = !!m?.userId; // they linked their account, so their email can't change
     return this.fb.nonNullable.group({
-      _id: [id],
-      name: [name, [Validators.required, Validators.maxLength(40)]],
+      _id: [m?._id ?? ''],
+      name: [m?.name ?? '', [Validators.required, Validators.maxLength(40)]],
+      // Members from before emails existed may have none; new rows must have one
+      email: [
+        { value: m?.email ?? '', disabled: joined },
+        m && !m.email ? [Validators.email] : [Validators.required, Validators.email],
+      ],
+      joined: [joined],
     });
   }
 
@@ -76,7 +90,11 @@ export class PartyEditor implements OnInit {
     const { name, members } = this.form.getRawValue();
     const input = {
       name,
-      members: members.map((m) => (m._id ? { _id: m._id, name: m.name } : { name: m.name })),
+      members: members.map((m) => ({
+        ...(m._id ? { _id: m._id } : {}),
+        name: m.name,
+        ...(m.email.trim() ? { email: m.email.trim() } : {}),
+      })),
     };
 
     const request = this.partyId
@@ -84,9 +102,13 @@ export class PartyEditor implements OnInit {
       : this.partyService.create(input);
 
     request.subscribe({
-      next: () =>
-        this.router.navigate(['/parties'], {
-          state: { notice: this.partyId ? 'Party updated.' : 'Party created.' },
+      next: (party) =>
+        this.router.navigate(['/parties', party._id], {
+          state: {
+            notice: this.partyId
+              ? 'Party updated.'
+              : 'Party created. Friends you added will see an invite when they log in with that email.',
+          },
         }),
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);

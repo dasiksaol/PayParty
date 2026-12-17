@@ -229,3 +229,86 @@ input[type='checkbox'] {
   background: #eef2ff;
   color: #1e3a8a;
 }
+/* ---------- Balances ---------- */
+.balances,
+.panel {
+  margin: 1.25rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+.balances h2,
+.panel h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.15rem;
+}
+.balances h3,
+.panel h3 {
+  margin: 1rem 0 0.25rem;
+  font-size: 1rem;
+}
+/* ---------- Invites, members, roles ---------- */
+.invites {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid #1e5eff;
+  border-radius: 8px;
+  background: #f5f7ff;
+}
+.invites h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.1rem;
+}
+.pay-inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.pay-inline button,
+.invites .pay button {
+  margin-top: 0;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.85rem;
+}
+.invites .pay {
+  flex-basis: auto;
+}
+.link-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.link-row button {
+  margin-top: 0;
+}
+.summary {
+  font-size: 1.05rem;
+}
+.shares li.mine {
+  background: #fffde7;
+}
+.card h2 .badge,
+.page-header .badge {
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+.member-row {
+  grid-template-columns: 1fr 1fr auto;
+  margin-bottom: 0.5rem;
+}
+.member-row label {
+  grid-column: auto;
+  margin-top: 0.5rem;
+}
+@media (max-width: 480px) {
+  .member-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Forgot password link under the login password box */
+.forgot-link {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.9rem;
+}

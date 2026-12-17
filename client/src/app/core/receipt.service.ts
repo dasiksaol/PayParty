@@ -31,6 +31,7 @@ export interface Receipt {
   fees: ReceiptFee[];
   totalCents: number;
   shares: Share[];
+  createdBy?: string | null; // the account that added it
   createdAt: string;
   updatedAt: string;
 }

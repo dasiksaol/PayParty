@@ -40,4 +40,20 @@ describe('PartyCard', () => {
     (fixture.nativeElement as HTMLElement).querySelector('button')!.click();
     expect(clicked).toBe(true);
   });
+
+  it('hides Edit and Delete when I am only a member', async () => {
+    fixture.componentRef.setInput('party', {
+      _id: 'p2',
+      name: 'Trip',
+      members: [{ _id: 'm1', name: 'Cole' }],
+      owner: 'u1',
+      myRole: 'member',
+      createdAt: '',
+      updatedAt: '',
+    });
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('button')).toBeNull();
+    expect(el.textContent).toContain('Member');
+  });
 });

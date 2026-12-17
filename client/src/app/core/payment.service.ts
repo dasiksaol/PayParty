@@ -18,6 +18,21 @@ export interface PaymentRequest {
   updatedAt: string;
 }
 
+export interface Balances {
+  debts: { from: string; to: string; amountCents: number }[]; // "from owes to"
+  members: { memberId: string; owesCents: number; owedCents: number; netCents: number }[];
+  paidCents: number;
+  outstandingCents: number;
+  recentPayments: {
+    _id: string;
+    receipt: string;
+    memberId: string;
+    payerId: string;
+    amountCents: number;
+    paidAt: string;
+  }[];
+}
+
 // What each status is called on screen
 export const STATUS_LABEL: Record<PaymentStatus, string> = {
   unpaid: 'Unpaid',
@@ -35,6 +50,10 @@ export class PaymentService {
 
   list(partyId: string): Observable<PaymentRequest[]> {
     return this.http.get<PaymentRequest[]>(this.url(partyId));
+  }
+
+  balances(partyId: string): Observable<Balances> {
+    return this.http.get<Balances>(`${environment.apiUrl}/parties/${partyId}/balances`);
   }
 
   setStatus(partyId: string, paymentId: string, status: PaymentStatus): Observable<PaymentRequest> {
