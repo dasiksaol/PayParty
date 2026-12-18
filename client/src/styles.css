@@ -1,104 +1,516 @@
-body {
-  font-family: system-ui, sans-serif;
-  margin: 0;
-  padding: 1rem;
+/* =========================================================
+   PayParty theme: black + lime
+   Change the colors here and the whole app follows.
+   ========================================================= */
+:root {
+  --bg: #0a0a0a;
+  --surface: #131313;
+  --surface-2: #1b1b1b;
+  --border: #2a2a2a;
+  --text: #f4f4f0;
+  --muted: #9a9a92;
+  --lime: #c8f53c;
+  --lime-dim: rgba(200, 245, 60, 0.12);
+  --lime-glow: 0 0 0 1px rgba(200, 245, 60, 0.35), 0 0 24px rgba(200, 245, 60, 0.12);
+  --danger: #ff5c5c;
+  --danger-dim: rgba(255, 92, 92, 0.12);
+  --warn: #ffb547;
+  --warn-dim: rgba(255, 181, 71, 0.12);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --display: 'Chakra Petch', 'Arial Narrow', system-ui, sans-serif;
+  --body: 'Inter', system-ui, sans-serif;
+  color-scheme: dark;
 }
-.auth-page {
-  max-width: 360px;
-  margin: 3rem auto;
-}
-label {
-  display: block;
-  margin-top: 1rem;
-  font-weight: 600;
-}
-input {
-  display: block;
-  width: 100%;
-  padding: 0.5rem;
+
+* {
   box-sizing: border-box;
 }
-input[aria-invalid='true'] {
-  border: 2px solid #c62828;
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
-.field-error,
-.form-error {
-  color: #c62828;
-  margin: 0.25rem 0 0;
+
+a {
+  color: var(--lime);
+  text-underline-offset: 3px;
 }
-button {
-  margin-top: 1.25rem;
-  padding: 0.5rem 1rem;
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
 }
+h1 {
+  font-size: clamp(2rem, 6vw, 2.8rem);
+  margin: 0.5rem 0;
+}
+h2 {
+  font-size: 1.25rem;
+}
+h3 {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(10, 10, 10, 0.85);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.brand {
+  font-family: var(--display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--lime);
+  text-decoration: none;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 8px;
+  background: var(--lime);
+  color: #000;
+  font-size: 1.05rem;
+}
+.topbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.topbar-user {
+  color: var(--muted);
+  font-size: 0.9rem;
+  max-width: 40vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Page layout ---------- */
 .page {
-  max-width: 640px;
-  margin: 2rem auto;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+.page > a:first-child {
+  display: inline-block;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+.page > a:first-child:hover {
+  color: var(--lime);
 }
 .page-header {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
 }
 .page-header button {
   margin-top: 0;
 }
-.button {
-  display: inline-block;
-  padding: 0.5rem 1rem;
-  background: #1e5eff;
-  color: #fff;
-  text-decoration: none;
-  border-radius: 6px;
+.auth-page {
+  max-width: 400px;
+  margin: 3rem auto;
+  padding: 2rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--lime-glow);
 }
+.auth-page h1 {
+  margin-top: 0;
+}
+.auth-page form button[type='submit'] {
+  width: 100%;
+}
+
+/* ---------- Forms ---------- */
+label {
+  display: block;
+  margin-top: 1rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+input,
+select {
+  display: block;
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input:focus,
+select:focus {
+  outline: none;
+  border-color: var(--lime);
+  box-shadow: 0 0 0 3px var(--lime-dim);
+}
+input[readonly] {
+  color: var(--muted);
+}
+input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+input[type='checkbox'] {
+  display: inline-block;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0 0.4rem 0 0;
+  accent-color: var(--lime);
+}
+.field-error,
+.form-error {
+  color: var(--danger);
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+}
+div.form-error {
+  padding: 0.75rem 1rem;
+  background: var(--danger-dim);
+  border-radius: var(--radius-sm);
+}
+fieldset {
+  margin-top: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem 1rem;
+  background: var(--surface);
+}
+legend {
+  font-family: var(--display);
+  text-transform: uppercase;
+  padding: 0 0.4rem;
+}
+
+/* ---------- Buttons ---------- */
+/* Default button = outlined pill. Submit buttons and .button links = solid lime. */
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 1.25rem;
+  padding: 0.6rem 1.15rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: 600 0.85rem var(--body);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.05s;
+}
+button:hover {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+button:active,
+.button:active {
+  transform: translateY(1px);
+}
+button[type='submit'],
+.button {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: #000;
+}
+button[type='submit']:hover,
+.button:hover {
+  background: #d8ff5c;
+  color: #000;
+  box-shadow: 0 0 20px rgba(200, 245, 60, 0.3);
+}
+button.danger:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+button.ghost {
+  margin-top: 0;
+  padding: 0.4rem 0.9rem;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+button:disabled:hover {
+  border-color: var(--border);
+  color: var(--text);
+}
+button[type='submit']:disabled:hover {
+  background: var(--lime);
+  color: #000;
+}
+
+/* ---------- Messages ---------- */
 .notice {
-  color: #1b5e20;
-  background: #e8f5e9;
-  padding: 0.5rem 0.75rem;
-  border-radius: 6px;
+  color: var(--lime);
+  background: var(--lime-dim);
+  border: 1px solid rgba(200, 245, 60, 0.3);
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-sm);
 }
 .empty {
-  color: #555;
-  font-style: italic;
+  color: var(--muted);
+  padding: 2rem 1rem;
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
 }
-.party-list {
+.muted,
+.meta {
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin: 0.25rem 0;
+}
+.summary {
+  font-family: var(--display);
+  font-size: 1.3rem;
+  text-transform: uppercase;
+  padding: 1rem 1.25rem;
+  margin: 0.5rem 0 1rem;
+  background: var(--lime);
+  color: #000;
+  border-radius: var(--radius);
+}
+.summary strong {
+  color: #000;
+}
+
+/* ---------- Cards and panels ---------- */
+.party-list,
+.receipt-list {
   list-style: none;
   padding: 0;
   display: grid;
   gap: 0.75rem;
+  margin: 1rem 0;
 }
-.card {
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  padding: 1rem;
+.card,
+.panel,
+.balances {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
-.card h2 {
-  margin: 0 0 0.25rem;
-  font-size: 1.15rem;
+.card:hover {
+  border-color: rgba(200, 245, 60, 0.45);
+  box-shadow: var(--lime-glow);
+}
+.panel,
+.balances {
+  margin: 1.25rem 0;
+}
+.card h2,
+.panel h2,
+.balances h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.2rem;
+}
+.card h2 a {
+  color: var(--text);
+  text-decoration: none;
+}
+.card h2 a:hover {
+  color: var(--lime);
+}
+.panel h3,
+.balances h3 {
+  margin: 1.25rem 0 0.35rem;
+}
+.card p {
+  color: var(--muted);
+  margin: 0.25rem 0;
 }
 .card-actions {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
   align-items: center;
+  margin-top: 0.75rem;
 }
 .card-actions button {
   margin-top: 0;
 }
-fieldset {
-  margin-top: 1.25rem;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  padding: 0.75rem 1rem 1rem;
+
+/* ---------- Lists of rows (members, shares, debts) ---------- */
+.shares {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
 }
+.shares li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.shares li:last-child {
+  border-bottom: none;
+}
+.shares li.mine {
+  background: var(--lime-dim);
+  margin: 0 -0.6rem;
+  padding: 0.6rem;
+  border-radius: var(--radius-sm);
+}
+.pay {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.25rem 0;
+}
+.pay-inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.pay button,
+.pay-inline button,
+.invites .pay button {
+  margin-top: 0;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+/* ---------- Badges ---------- */
+.badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+.badge.unpaid {
+  background: var(--danger-dim);
+  color: var(--danger);
+  border-color: rgba(255, 92, 92, 0.3);
+}
+.badge.awaiting {
+  background: var(--warn-dim);
+  color: var(--warn);
+  border-color: rgba(255, 181, 71, 0.3);
+}
+.badge.paid {
+  background: var(--lime-dim);
+  color: var(--lime);
+  border-color: rgba(200, 245, 60, 0.3);
+}
+.badge.payer {
+  background: transparent;
+  color: var(--lime);
+  border-color: var(--lime);
+}
+.card h2 .badge,
+.page-header .badge {
+  margin-left: 0.5rem;
+  vertical-align: middle;
+  font-family: var(--body);
+}
+
+/* ---------- Invites box ---------- */
+.invites {
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--lime);
+  border-radius: var(--radius);
+  background: var(--lime-dim);
+  box-shadow: var(--lime-glow);
+}
+.invites h2 {
+  margin: 0 0 0.25rem;
+  color: var(--lime);
+}
+.invites .pay {
+  flex-basis: auto;
+}
+
+/* ---------- Invite link ---------- */
+.link-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.link-row button {
+  margin-top: 0;
+  flex-shrink: 0;
+}
+
+/* ---------- Party editor ---------- */
 .member-row {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr 1fr auto;
   gap: 0.25rem 0.5rem;
   align-items: end;
+  margin-bottom: 0.5rem;
 }
 .member-row label {
-  grid-column: 1 / -1;
+  margin-top: 0.5rem;
 }
 .member-row button {
   margin-top: 0;
@@ -106,18 +518,8 @@ fieldset {
 .member-row .field-error {
   grid-column: 1 / -1;
 }
-/* ---------- Receipts (steps 61-69) ---------- */
-select {
-  display: block;
-  width: 100%;
-  padding: 0.5rem;
-  box-sizing: border-box;
-}
-input[type='checkbox'] {
-  display: inline-block;
-  width: auto;
-  margin: 0 0.35rem 0 0;
-}
+
+/* ---------- Receipt editor ---------- */
 .two-cols,
 .line-fields {
   display: grid;
@@ -128,7 +530,7 @@ input[type='checkbox'] {
   grid-template-columns: 2fr 1fr;
 }
 .line {
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--border);
   padding-bottom: 0.75rem;
   margin-bottom: 0.75rem;
 }
@@ -142,173 +544,73 @@ input[type='checkbox'] {
   gap: 0.5rem 1rem;
   margin-top: 0.75rem;
   padding: 0.5rem 0.75rem;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
 }
 .checks label {
   display: inline-flex;
   align-items: center;
-  margin-top: 0;
-  font-weight: normal;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text);
 }
 .checks button {
   margin-top: 0;
 }
 .preview {
   margin-top: 1.5rem;
-  padding: 0.75rem 1rem;
-  background: #f5f7ff;
-  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid rgba(200, 245, 60, 0.35);
+  border-radius: var(--radius);
 }
 .preview h2 {
   margin: 0 0 0.5rem;
-  font-size: 1.05rem;
+  color: var(--lime);
 }
-.shares {
-  list-style: none;
-  padding: 0;
-  margin: 0.5rem 0;
+
+.forgot-link {
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  text-align: right;
 }
-.shares li {
-  display: flex;
-  justify-content: space-between;
-  padding: 0.25rem 0;
-  border-bottom: 1px dashed #ddd;
-}
-.muted,
-.meta {
-  color: #555;
-  font-size: 0.9rem;
-  margin: 0.25rem 0;
-}
-.receipt-list {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 0.75rem;
-}
-@media (max-width: 480px) {
-  .two-cols,
-  .line-fields {
-    grid-template-columns: 1fr;
+
+/* ---------- Phones ---------- */
+@media (max-width: 560px) {
+  body {
+    font-size: 14.5px;
   }
-}
-/* ---------- Payments (steps 70-77) ---------- */
-.shares li {
-  flex-wrap: wrap;
-}
-.pay {
-  flex-basis: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0.25rem 0;
-}
-.pay button {
-  margin-top: 0;
-  padding: 0.2rem 0.6rem;
-  font-size: 0.85rem;
-}
-.badge {
-  font-size: 0.8rem;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-}
-.badge.unpaid {
-  background: #fdecea;
-  color: #b71c1c;
-}
-.badge.awaiting {
-  background: #fff4e5;
-  color: #8a4b00;
-}
-.badge.paid {
-  background: #e8f5e9;
-  color: #1b5e20;
-}
-.badge.payer {
-  background: #eef2ff;
-  color: #1e3a8a;
-}
-/* ---------- Balances ---------- */
-.balances,
-.panel {
-  margin: 1.25rem 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-}
-.balances h2,
-.panel h2 {
-  margin: 0 0 0.25rem;
-  font-size: 1.15rem;
-}
-.balances h3,
-.panel h3 {
-  margin: 1rem 0 0.25rem;
-  font-size: 1rem;
-}
-/* ---------- Invites, members, roles ---------- */
-.invites {
-  margin: 1rem 0;
-  padding: 0.75rem 1rem;
-  border: 2px solid #1e5eff;
-  border-radius: 8px;
-  background: #f5f7ff;
-}
-.invites h2 {
-  margin: 0 0 0.25rem;
-  font-size: 1.1rem;
-}
-.pay-inline {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
-}
-.pay-inline button,
-.invites .pay button {
-  margin-top: 0;
-  padding: 0.2rem 0.6rem;
-  font-size: 0.85rem;
-}
-.invites .pay {
-  flex-basis: auto;
-}
-.link-row {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-.link-row button {
-  margin-top: 0;
-}
-.summary {
-  font-size: 1.05rem;
-}
-.shares li.mine {
-  background: #fffde7;
-}
-.card h2 .badge,
-.page-header .badge {
-  margin-left: 0.5rem;
-  vertical-align: middle;
-}
-.member-row {
-  grid-template-columns: 1fr 1fr auto;
-  margin-bottom: 0.5rem;
-}
-.member-row label {
-  grid-column: auto;
-  margin-top: 0.5rem;
-}
-@media (max-width: 480px) {
+  .page {
+    padding-top: 1rem;
+  }
+  .auth-page {
+    margin: 1.5rem 1rem;
+  }
+  .two-cols,
+  .line-fields,
   .member-row {
     grid-template-columns: 1fr;
   }
+  .member-row button {
+    justify-self: start;
+  }
+  .page-header .button {
+    width: 100%;
+  }
+  .topbar-user {
+    display: none;
+  }
 }
 
-/* Forgot password link under the login password box */
-.forgot-link {
-  margin: 0.25rem 0 0.75rem;
-  font-size: 0.9rem;
+/* Receipt titles inside cards */
+.card h3 {
+  color: var(--text);
+  font-size: 1.1rem;
+  margin: 0 0 0.25rem;
+}
+.invites .shares {
+  margin-bottom: 0;
 }

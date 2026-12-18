@@ -1,10 +1,7 @@
 <main class="page">
   <header class="page-header">
     <h1>My parties</h1>
-    <p>
-      Signed in as {{ auth.user()?.name }}
-      <button type="button" (click)="logout()">Log out</button>
-    </p>
+    <a class="button" routerLink="/parties/new">+ New party</a>
   </header>
 
   @if (invites().length > 0) {
@@ -30,8 +27,6 @@
       </ul>
     </section>
   }
-
-  <a class="button" routerLink="/parties/new">+ New party</a>
 
   @if (notice()) {
     <p class="notice" role="status">{{ notice() }}</p>

@@ -224,7 +224,7 @@
             } @else if (canEditReceipt(r)) {
               <div class="card-actions">
                 <a [routerLink]="['/parties', p._id, 'receipts', r._id, 'edit']">Edit</a>
-                <button type="button" (click)="remove(r)" [attr.aria-label]="'Delete ' + r.title">
+                <button type="button" class="danger" (click)="remove(r)" [attr.aria-label]="'Delete ' + r.title">
                   Delete
                 </button>
               </div>

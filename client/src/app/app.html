@@ -1,1 +1,15 @@
-<router-outlet /> 
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" [routerLink]="auth.isLoggedIn() ? '/parties' : '/login'">
+      <span class="brand-mark" aria-hidden="true">$</span> PayParty
+    </a>
+    @if (auth.isLoggedIn()) {
+      <nav class="topbar-nav" aria-label="Account">
+        <span class="topbar-user">{{ auth.user()?.name }}</span>
+        <button type="button" class="ghost" (click)="logout()">Log out</button>
+      </nav>
+    }
+  </div>
+</header>
+
+<router-outlet />

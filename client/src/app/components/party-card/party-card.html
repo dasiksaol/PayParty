@@ -12,7 +12,7 @@
   @if (isOwner()) {
     <div class="card-actions">
       <a [routerLink]="['/parties', party()._id, 'edit']">Edit</a>
-      <button type="button" (click)="deleteClicked.emit()" [attr.aria-label]="'Delete ' + party().name">
+      <button type="button" class="danger" (click)="deleteClicked.emit()" [attr.aria-label]="'Delete ' + party().name">
         Delete
       </button>
     </div>
