@@ -2,7 +2,8 @@
  * Work out who still owes whom in a party.
  * requests:    payment requests [{ memberId, payerId, amountCents, status, ... }]
  * memberOrder: every member id of the party, in join order
- * Only "unpaid" and "awaiting" count as still owed ("awaiting" isn't confirmed yet).
+ * Only "unpaid" and "awaiting" count as still owed ("awaiting" isn't confirmed yet),
+ * minus any paidCents already paid toward them.
  */
 function computeBalances(requests, memberOrder) {
   const owed = new Map(); // "from>to" -> cents still owed
@@ -15,9 +16,13 @@ function computeBalances(requests, memberOrder) {
       paidCents += r.amountCents;
       continue;
     }
-    outstandingCents += r.amountCents;
+    // Part of it may already be paid with a custom amount
+    const partly = r.paidCents || 0;
+    const left = r.amountCents - partly;
+    paidCents += partly;
+    outstandingCents += left;
     const k = key(String(r.memberId), String(r.payerId));
-    owed.set(k, (owed.get(k) || 0) + r.amountCents);
+    owed.set(k, (owed.get(k) || 0) + left);
   }
 
   // Net each pair once: if A owes B $10 and B owes A $4, show "A owes B $6"

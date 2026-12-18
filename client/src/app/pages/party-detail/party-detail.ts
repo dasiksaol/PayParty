@@ -11,10 +11,20 @@ import {
   PaymentService,
   PaymentStatus,
   STATUS_LABEL,
+  SettleResult,
+  Settlement,
 } from '../../core/payment.service';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/error-message';
-import { formatCents } from '../../core/money';
+import { formatCents, toCents } from '../../core/money';
+import {
+  DEFAULT_FILTER,
+  ReceiptFilter,
+  filterReceipts,
+  isOpen as receiptIsOpen,
+} from '../../core/receipt-filter';
+
+type Debt = Balances['debts'][number];
 
 @Component({
   selector: 'app-party-detail',
@@ -72,6 +82,33 @@ export class PartyDetail implements OnInit {
     return this.balances()?.members.find((m) => m.memberId === id) ?? null;
   });
 
+  // ----- Receipt filter + sort -----
+  filter = signal<ReceiptFilter>({ ...DEFAULT_FILTER });
+  shownReceipts = computed(() =>
+    filterReceipts(this.receipts(), this.payments(), this.filter(), this.myMemberId()),
+  );
+  filterActive = computed(() => {
+    const f = this.filter();
+    return !!(f.search || f.from || f.to || f.show !== 'all');
+  });
+
+  // ----- Collapsible sections (remembered per party in this browser) -----
+  private openState = signal<Record<string, boolean>>({});
+
+  // ----- Settle up -----
+  pickingDebt = signal<string | null>(null); // which debt's "pick receipts" list is open
+  picked = signal<Set<string>>(new Set()); // receipt ids ticked in that list
+  amountDebt = signal<string | null>(null); // which debt's "pay an amount" box is open
+  amountText = signal('');
+  amountError = signal<string | null>(null);
+
+  pendingSettlements = computed(() =>
+    (this.balances()?.settlements ?? []).filter((s) => s.status === 'pending'),
+  );
+  confirmedSettlements = computed(() =>
+    (this.balances()?.settlements ?? []).filter((s) => s.status === 'confirmed'),
+  );
+
   inviteUrl = computed(() => {
     const code = this.party()?.inviteCode;
     return code ? `${location.origin}/join/${code}` : '';
@@ -83,6 +120,7 @@ export class PartyDetail implements OnInit {
 
   ngOnInit(): void {
     this.partyId = this.route.snapshot.paramMap.get('id') ?? '';
+    this.openState.set(this.readOpenState());
     this.load();
   }
 
@@ -248,5 +286,228 @@ export class PartyDetail implements OnInit {
   toggleMod(m: Member): void {
     const role = m.role === 'mod' ? 'member' : 'mod';
     this.run(this.partyService.setRole(this.partyId, m._id, role), (party) => this.party.set(party));
+  }
+
+  // ----- Collapsible sections -----
+
+  private get storageKey(): string {
+    return `payparty_open_${this.partyId}`;
+  }
+
+  private readOpenState(): Record<string, boolean> {
+    try {
+      return JSON.parse(localStorage.getItem(this.storageKey) ?? '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  // key: 'members' | 'balances' | 'receipts' | 'r:<receiptId>'
+  isOpen(key: string, fallback = true): boolean {
+    return this.openState()[key] ?? fallback;
+  }
+
+  // Receipts start open only if they still need something from me
+  receiptOpen(r: Receipt): boolean {
+    return this.isOpen('r:' + r._id, this.needsMe(r));
+  }
+
+  onToggle(key: string, event: Event): void {
+    const open = (event.target as HTMLDetailsElement).open;
+    if (this.openState()[key] === open) return;
+    this.setOpen({ [key]: open });
+  }
+
+  setAllReceipts(open: boolean): void {
+    const changes: Record<string, boolean> = {};
+    for (const r of this.shownReceipts()) changes['r:' + r._id] = open;
+    this.setOpen(changes);
+  }
+
+  private setOpen(changes: Record<string, boolean>): void {
+    this.openState.update((state) => ({ ...state, ...changes }));
+    localStorage.setItem(this.storageKey, JSON.stringify(this.openState()));
+  }
+
+  // ----- Receipt summary line -----
+
+  needsMe(r: Receipt): boolean {
+    const me = this.myMemberId();
+    return this.payments().some(
+      (p) => p.receipt === r._id && p.status !== 'paid' && (p.memberId === me || p.payerId === me),
+    );
+  }
+
+  openCount(r: Receipt): number {
+    return this.payments().filter((p) => p.receipt === r._id && p.status !== 'paid').length;
+  }
+
+  isSettled(r: Receipt): boolean {
+    return !receiptIsOpen(r, this.payments());
+  }
+
+  myOpenShare(r: Receipt): number {
+    const me = this.myMemberId();
+    const p = this.payments().find((x) => x.receipt === r._id && x.memberId === me && x.status !== 'paid');
+    return p ? this.leftOn(p) : 0;
+  }
+
+  // ----- Receipt filter -----
+
+  setFilter<K extends keyof ReceiptFilter>(key: K, value: ReceiptFilter[K]): void {
+    this.filter.update((f) => ({ ...f, [key]: value }));
+  }
+
+  clearFilter(): void {
+    this.filter.update((f) => ({ ...DEFAULT_FILTER, sort: f.sort }));
+  }
+
+  // ----- Settle up -----
+
+  debtKey(d: Debt): string {
+    return `${d.from}>${d.to}`;
+  }
+
+  canSettle(d: Debt): boolean {
+    const me = this.myMemberId();
+    return this.isManager() || d.from === me || d.to === me;
+  }
+
+  // The person who owes can only say "I sent it"; the person owed (or a mod) confirms
+  confirms(d: Debt): boolean {
+    return this.isManager() || d.to === this.myMemberId();
+  }
+
+  settleLabel(d: Debt): string {
+    return this.confirms(d) ? 'Mark all paid' : 'I paid it all';
+  }
+
+  // Receipts where "from" still owes "to"
+  openDebtsFor(d: Debt): PaymentRequest[] {
+    return this.payments().filter(
+      (p) => p.memberId === d.from && p.payerId === d.to && p.status !== 'paid',
+    );
+  }
+
+  // What is still left on one payment request
+  leftOn(p: PaymentRequest): number {
+    return p.amountCents - (p.paidCents ?? 0);
+  }
+
+  togglePicker(d: Debt): void {
+    const key = this.debtKey(d);
+    this.pickingDebt.set(this.pickingDebt() === key ? null : key);
+    this.amountDebt.set(null);
+    this.picked.set(new Set());
+  }
+
+  toggleAmount(d: Debt): void {
+    const key = this.debtKey(d);
+    this.amountDebt.set(this.amountDebt() === key ? null : key);
+    this.pickingDebt.set(null);
+    this.amountText.set('');
+    this.amountError.set(null);
+  }
+
+  payAmount(d: Debt): void {
+    const cents = toCents(this.amountText());
+    const max = this.openDebtsFor(d).reduce((sum, p) => sum + this.leftOn(p), 0);
+    if (cents === null || cents < 1) {
+      this.amountError.set('Enter an amount like 20 or 12.50');
+      return;
+    }
+    if (cents > max) {
+      this.amountError.set(`That's more than what is owed (${this.money(max)})`);
+      return;
+    }
+    this.amountError.set(null);
+    this.run(
+      this.paymentService.settle(this.partyId, { from: d.from, to: d.to, amountCents: cents }),
+      (res) =>
+        this.afterSettle(
+          res,
+          this.confirms(d)
+            ? `Recorded ${this.money(cents)} from ${this.memberName(d.from)}.`
+            : `Sent ${this.money(cents)}. ${this.memberName(d.to)} needs to confirm.`,
+        ),
+    );
+  }
+
+  canConfirmSettlement(s: Settlement): boolean {
+    return this.isManager() || s.to === this.myMemberId();
+  }
+
+  canCancelSettlement(s: Settlement): boolean {
+    return this.isManager() || s.from === this.myMemberId();
+  }
+
+  confirmSettlement(s: Settlement): void {
+    this.run(this.paymentService.confirmSettlement(this.partyId, s._id), (res) =>
+      this.afterSettle(res, `Confirmed ${this.money(s.amountCents)} from ${this.memberName(s.from)}.`),
+    );
+  }
+
+  rejectSettlement(s: Settlement): void {
+    if (!confirm(`Reject ${this.money(s.amountCents)} from ${this.memberName(s.from)}? Use this if it never arrived.`)) return;
+    this.run(this.paymentService.rejectSettlement(this.partyId, s._id), (res) =>
+      this.afterSettle(res, 'Payment rejected.'),
+    );
+  }
+
+  cancelSettlement(s: Settlement): void {
+    this.run(this.paymentService.cancelSettlement(this.partyId, s._id), (res) =>
+      this.afterSettle(res, 'Payment taken back.'),
+    );
+  }
+
+  private afterSettle(res: SettleResult, message: string): void {
+    this.payments.set(res.payments);
+    this.pickingDebt.set(null);
+    this.amountDebt.set(null);
+    this.picked.set(new Set());
+    this.refreshBalances();
+    this.notice.set(message);
+  }
+
+  togglePick(receiptId: string, checked: boolean): void {
+    this.picked.update((set) => {
+      const next = new Set(set);
+      if (checked) next.add(receiptId);
+      else next.delete(receiptId);
+      return next;
+    });
+  }
+
+  pickedTotal(d: Debt): number {
+    const picked = this.picked();
+    return this.openDebtsFor(d)
+      .filter((p) => picked.has(p.receipt))
+      .reduce((sum, p) => sum + this.leftOn(p), 0);
+  }
+
+  settleAll(d: Debt): void {
+    const who = `${this.memberName(d.from)} → ${this.memberName(d.to)}`;
+    const what = this.confirms(d) ? 'Mark everything as paid' : 'Mark everything you owe as sent';
+    if (!confirm(`${what} (${who}, ${this.money(d.amountCents)})?`)) return;
+    this.settle(d, undefined);
+  }
+
+  settlePicked(d: Debt): void {
+    const receiptIds = [...this.picked()];
+    if (receiptIds.length === 0) return;
+    this.settle(d, receiptIds);
+  }
+
+  private settle(d: Debt, receiptIds: string[] | undefined): void {
+    this.run(
+      this.paymentService.settle(this.partyId, { from: d.from, to: d.to, receiptIds }),
+      (res) =>
+        this.afterSettle(
+          res,
+          this.confirms(d)
+            ? `Marked ${res.updated} ${res.updated === 1 ? 'payment' : 'payments'} as paid.`
+            : `Marked as sent. ${this.memberName(d.to)} needs to confirm.`,
+        ),
+    );
   }
 }

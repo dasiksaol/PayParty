@@ -21,6 +21,7 @@ export class Register {
   // Where to go after logging in (e.g. back to a join link)
   returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
 
+  showPassword = signal(false); // the Show/Hide button next to the password
   loading = signal(false);
   serverError = signal<string | null>(null);
 

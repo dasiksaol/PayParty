@@ -12,10 +12,22 @@ export interface PaymentRequest {
   memberId: string; // who owes
   payerId: string; // who is owed
   amountCents: number;
+  paidCents?: number; // part already paid with a custom amount
   status: PaymentStatus;
   history: { status: PaymentStatus; at: string }[];
   createdAt: string;
   updatedAt: string;
+}
+
+// A custom-amount payment toward a balance ("Sean paid Cole $20")
+export interface Settlement {
+  _id: string;
+  from: string; // member who paid
+  to: string; // member who got it
+  amountCents: number;
+  status: 'pending' | 'confirmed' | 'rejected';
+  createdAt: string;
+  confirmedAt: string | null;
 }
 
 export interface Balances {
@@ -31,6 +43,7 @@ export interface Balances {
     amountCents: number;
     paidAt: string;
   }[];
+  settlements?: Settlement[]; // pending first, then the latest confirmed
 }
 
 // What each status is called on screen
@@ -39,6 +52,11 @@ export const STATUS_LABEL: Record<PaymentStatus, string> = {
   awaiting: 'Awaiting confirmation',
   paid: 'Paid',
 };
+
+export interface SettleResult {
+  updated: number;
+  payments: PaymentRequest[];
+}
 
 @Injectable({ providedIn: 'root' })
 export class PaymentService {
@@ -54,6 +72,29 @@ export class PaymentService {
 
   balances(partyId: string): Observable<Balances> {
     return this.http.get<Balances>(`${environment.apiUrl}/parties/${partyId}/balances`);
+  }
+
+  // Pay off what "from" owes "to" in one go: everything, or only the picked receipts
+  settle(
+    partyId: string,
+    body: { from: string; to: string; receiptIds?: string[]; amountCents?: number },
+  ): Observable<SettleResult> {
+    return this.http.post<SettleResult>(
+      `${this.url(partyId)}/settle`,
+      body,
+    );
+  }
+
+  confirmSettlement(partyId: string, id: string): Observable<SettleResult> {
+    return this.http.post<SettleResult>(`${this.url(partyId)}/settlements/${id}/confirm`, {});
+  }
+
+  rejectSettlement(partyId: string, id: string): Observable<SettleResult> {
+    return this.http.post<SettleResult>(`${this.url(partyId)}/settlements/${id}/reject`, {});
+  }
+
+  cancelSettlement(partyId: string, id: string): Observable<SettleResult> {
+    return this.http.delete<SettleResult>(`${this.url(partyId)}/settlements/${id}`);
   }
 
   setStatus(partyId: string, paymentId: string, status: PaymentStatus): Observable<PaymentRequest> {

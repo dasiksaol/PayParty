@@ -23,4 +23,14 @@ describe('Login', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('Show button reveals the password', () => {
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const input = el.querySelector('#password') as HTMLInputElement;
+    expect(input.type).toBe('password');
+    (el.querySelector('.reveal') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(input.type).toBe('text');
+  });
 });

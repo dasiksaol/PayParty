@@ -137,6 +137,48 @@ async function register(name) {
   r = await call('GET', `/parties/${party._id}/balances`, sean.token);
   check('balances: owner still owes Mia $10', r.status === 200 && r.body.debts.length === 1 && r.body.debts[0].amountCents === 1000, r.body);
 
+  // ----- Settle up and custom amounts: Sean owes Mia $10 on a new receipt -----
+  r = await call('POST', `/parties/${party._id}/receipts`, mia.token, {
+    title: 'Movie',
+    payerId: idOf(mia.email),
+    totalCents: 2000,
+    items: [{ name: 'Tickets', amountCents: 2000, memberIds: [idOf(sean.email), idOf(mia.email)] }],
+    fees: [],
+  });
+  check('second receipt added', r.status === 201, r.body);
+  const settleUrl = `/parties/${party._id}/payments/settle`;
+  const seanToMia = { from: idOf(sean.email), to: idOf(mia.email) };
+  const seanOwesMia = async () => {
+    const b = await call('GET', `/parties/${party._id}/balances`, mia.token);
+    return { debt: b.body.debts.find((d) => d.from === seanToMia.from && d.to === seanToMia.to)?.amountCents ?? 0, body: b.body };
+  };
+
+  r = await call('POST', settleUrl, sean.token, { ...seanToMia, amountCents: 1001 });
+  check('paying more than owed is refused (400)', r.status === 400, r.body);
+  r = await call('POST', settleUrl, sean.token, { ...seanToMia, amountCents: 400 });
+  check('Sean says he sent $4 (pending)', r.status === 200 && r.body.updated === 0, r.body);
+  let bal = await seanOwesMia();
+  const pending = bal.body.settlements.find((x) => x.status === 'pending');
+  check('balance unchanged until Mia confirms', bal.debt === 1000 && !!pending, bal.body);
+  r = await call('POST', `/parties/${party._id}/payments/settlements/${pending._id}/confirm`, sean.token);
+  check('Sean cannot confirm his own payment (403)', r.status === 403, r.status);
+  r = await call('POST', `/parties/${party._id}/payments/settlements/${pending._id}/confirm`, mia.token);
+  check('Mia confirms the $4', r.status === 200, r.body);
+  bal = await seanOwesMia();
+  check('Sean now owes Mia $6', bal.debt === 600, bal.body);
+
+  r = await call('POST', settleUrl, sean.token, { ...seanToMia, amountCents: 100 });
+  const again = (await seanOwesMia()).body.settlements.find((x) => x.status === 'pending');
+  r = await call('DELETE', `/parties/${party._id}/payments/settlements/${again._id}`, sean.token);
+  check('Sean can take back a pending payment', r.status === 200, r.body);
+
+  r = await call('POST', settleUrl, sean.token, seanToMia);
+  check('Sean: I paid it all (marks sent)', r.status === 200 && r.body.updated === 1, r.body);
+  r = await call('POST', settleUrl, mia.token, seanToMia);
+  check('Mia: mark all paid', r.status === 200, r.body);
+  bal = await seanOwesMia();
+  check('Sean is settled with Mia', bal.debt === 0, bal.body);
+
   // Clean up
   r = await call('DELETE', `/parties/${party._id}`, owner.token);
   check('owner deletes the test party', r.status === 204, r.status);

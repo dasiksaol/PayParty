@@ -2,6 +2,7 @@ const Party = require('../models/Party');
 const AppError = require('../utils/AppError');
 const Receipt = require('../models/Receipt');
 const PaymentRequest = require('../models/PaymentRequest');
+const Settlement = require('../models/Settlement');
 const { accessFilter, loadParty, partyView, same } = require('../utils/access');
 
 const normalEmail = (email) => String(email ?? '').trim().toLowerCase();
@@ -92,6 +93,7 @@ exports.deleteParty = async (req, res) => {
     if (!party) throw new AppError('Party not found', 404);
     await Receipt.deleteMany({ party: party._id });
     await PaymentRequest.deleteMany({ party: party._id });
+    await Settlement.deleteMany({ party: party._id });
     res.status(204).end();
 };
 

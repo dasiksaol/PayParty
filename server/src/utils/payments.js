@@ -23,7 +23,7 @@ async function syncRequests(receipt) {
 async function assertUnlocked(receiptId) {
   const locked = await PaymentRequest.exists({
     receipt: receiptId,
-    status: { $in: ['awaiting', 'paid'] },
+    $or: [{ status: { $in: ['awaiting', 'paid'] } }, { paidCents: { $gt: 0 } }],
   });
   if (locked) {
     throw new AppError('This receipt is locked because a payment has been made.', 409);

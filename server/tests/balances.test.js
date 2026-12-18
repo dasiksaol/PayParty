@@ -39,3 +39,13 @@ describe('computeBalances', () => {
     expect(result.members.every((m) => m.netCents === 0)).toBe(true);
   });
 });
+test('partly paid requests only count what is left', () => {
+  const { computeBalances } = require('../src/utils/balances');
+  const result = computeBalances(
+    [{ memberId: 'B', payerId: 'A', amountCents: 2400, paidCents: 500, status: 'unpaid' }],
+    ['A', 'B'],
+  );
+  expect(result.debts).toEqual([{ from: 'B', to: 'A', amountCents: 1900 }]);
+  expect(result.paidCents).toBe(500);
+  expect(result.outstandingCents).toBe(1900);
+});

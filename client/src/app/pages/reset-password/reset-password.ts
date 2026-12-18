@@ -26,6 +26,7 @@ export class ResetPassword {
   // The secret token from the email link: /reset-password?token=...
   token = this.route.snapshot.queryParamMap.get('token') ?? '';
 
+  showPassword = signal(false); // the Show/Hide button next to the password
   loading = signal(false);
   serverError = signal<string | null>(null);
 

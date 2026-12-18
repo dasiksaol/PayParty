@@ -22,6 +22,13 @@ const paymentRequestSchema = new mongoose.Schema(
       min: [1, 'Amount must be at least 1 cent'],
       validate: { validator: Number.isInteger, message: 'Amount must be a whole number of cents' },
     },
+    // Part of amountCents already paid by a custom-amount payment (see Settlement)
+    paidCents: {
+      type: Number,
+      default: 0,
+      min: 0,
+      validate: { validator: Number.isInteger, message: 'Paid amount must be a whole number of cents' },
+    },
     status: { type: String, enum: STATUSES, default: 'unpaid' },
     history: { type: [historySchema], default: () => [{ status: 'unpaid' }] },
   },
