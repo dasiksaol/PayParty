@@ -63,8 +63,9 @@ exports.forgotPassword = async (req, res) => {
 
         const appUrl = (process.env.APP_URL || 'http://localhost:4200').replace(/\/$/, '');
         const link = `${appUrl}/reset-password?token=${token}`;
-        try {
-            await sendMail({
+        // Send in the background: the page answers right away (and just as fast
+        // for unknown emails), and a slow email service can't make it hang.
+        sendMail({
                 to: user.email,
                 subject: 'Reset your PayParty password',
                 text:
@@ -76,10 +77,7 @@ exports.forgotPassword = async (req, res) => {
                     `<p>Use this link to choose a new PayParty password. It works once and expires in ${RESET_MINUTES} minutes:</p>` +
                     `<p><a href="${link}">Reset my password</a></p>` +
                     `<p>If you didn't ask for this, you can ignore this email.</p>`,
-            });
-        } catch (err) {
-            console.error('Could not send reset email:', err.message);
-        }
+        }).catch((err) => console.error('Could not send reset email:', err.message));
     }
 
     res.json({ message: 'If an account uses that email, we sent a link to reset the password.' });
