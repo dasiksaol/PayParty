@@ -1,0 +1,126 @@
+<main class="page">
+  <a routerLink="/parties">← Back to parties</a>
+  <div class="party-head">
+    <h1>Profile</h1>
+    @if (myId()) {
+      <a class="quiet-link" [routerLink]="['/people', myId()]">See what friends see</a>
+    }
+  </div>
+
+  @if (loading()) {
+    <p role="status">Loading profile…</p>
+  } @else {
+    @if (notice()) {
+      <p class="notice" role="status">{{ notice() }}</p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <section class="panel">
+        <h2>Your account</h2>
+        <label for="name">Name</label>
+        <input id="name" type="text" formControlName="name" autocomplete="name"
+          [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+          aria-describedby="name-help name-error" />
+        <p id="name-help" class="muted">This is the name everyone sees in every party.</p>
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <p id="name-error" class="field-error">
+            @if (form.controls.name.hasError('required')) { Name is required. }
+            @else { Name must be 40 characters or fewer. }
+          </p>
+        }
+        <p class="muted">Email and password are in <a routerLink="/settings">Settings</a>.</p>
+      </section>
+
+      <section class="panel">
+        <h2>How friends pay you</h2>
+        <p class="muted">Friends in your parties see this on your profile when they owe you money.</p>
+
+        <h3>QR codes</h3>
+        <p class="muted">Add one for each bank or wallet app you use. A screenshot of the QR works.</p>
+        <div class="qr-grid">
+          @for (qr of qrs(); track qr.id) {
+            <figure class="qr-card">
+              <img class="qr-preview" [src]="qr.image" [alt]="qr.label + ' QR code'" />
+              <figcaption>
+                @if (renamingId() === qr.id) {
+                  <input type="text" maxlength="30" [value]="renameText()" (input)="renameText.set($any($event.target).value)"
+                    (keydown.enter)="$event.preventDefault(); saveRename(qr)" [attr.aria-label]="'New name for ' + qr.label" />
+                  <div class="qr-actions">
+                    <button type="button" class="small" (click)="saveRename(qr)" [disabled]="qrBusy()">Save</button>
+                    <button type="button" class="small quiet" (click)="renamingId.set(null)">Cancel</button>
+                  </div>
+                } @else {
+                  <strong>{{ qr.label }}</strong>
+                  <div class="qr-actions">
+                    <button type="button" class="small quiet" (click)="startRename(qr)" [disabled]="qrBusy()">Rename</button>
+                    <button type="button" class="small danger" (click)="removeQr(qr)" [disabled]="qrBusy()">Remove</button>
+                  </div>
+                }
+              </figcaption>
+            </figure>
+          } @empty {
+            <p class="muted">No QR codes yet.</p>
+          }
+        </div>
+        @if (qrs().length < maxQrs) {
+          <div class="qr-add">
+            <div>
+              <label for="qr-label">New QR code name</label>
+              <input id="qr-label" type="text" maxlength="30" placeholder="e.g. ABA, Wing, ACLEDA"
+                [value]="newQrLabel()" (input)="newQrLabel.set($any($event.target).value)"
+                (keydown.enter)="$event.preventDefault()" />
+            </div>
+            <label class="upload-button" [class.busy]="qrBusy()">
+              {{ qrBusy() ? 'Uploading…' : 'Upload picture' }}
+              <input type="file" accept="image/png,image/jpeg,image/webp" (change)="pickQr($event)" [disabled]="qrBusy()" />
+            </label>
+          </div>
+        } @else {
+          <p class="muted">You have the most QR codes allowed ({{ maxQrs }}).</p>
+        }
+        @if (qrError()) { <p class="field-error" role="alert">{{ qrError() }}</p> }
+
+        <h3>Payment links</h3>
+        <div formArrayName="payLinks">
+          @for (link of links.controls; track link; let i = $index) {
+            <div class="link-edit" [formGroupName]="i">
+              <div>
+                <label [attr.for]="'link-label-' + i">Name</label>
+                <input [id]="'link-label-' + i" type="text" formControlName="label" placeholder="PayPal"
+                  [attr.aria-invalid]="link.get('label')?.touched && link.get('label')?.invalid" />
+              </div>
+              <div>
+                <label [attr.for]="'link-url-' + i">Link</label>
+                <input [id]="'link-url-' + i" type="url" formControlName="url" placeholder="https://paypal.me/you"
+                  [attr.aria-invalid]="link.get('url')?.touched && link.get('url')?.invalid" />
+              </div>
+              <button type="button" (click)="removeLink(i)" [attr.aria-label]="'Remove link ' + (i + 1)">Remove</button>
+              @if ((link.get('label')?.touched && link.get('label')?.invalid) || (link.get('url')?.touched && link.get('url')?.invalid)) {
+                <p class="field-error">
+                  @if (link.get('label')?.invalid) { Give the link a name, like PayPal. }
+                  @else { Paste the full link, starting with https:// }
+                </p>
+              }
+            </div>
+          } @empty {
+            <p class="muted">No links yet.</p>
+          }
+        </div>
+        @if (links.length < maxLinks) {
+          <button type="button" (click)="addLink()">+ Add link</button>
+        }
+
+        <label for="payNote">Note (optional)</label>
+        <input id="payNote" type="text" formControlName="payNote" placeholder="e.g. ABA 000 123 456, or cash is fine" />
+      </section>
+
+      @if (serverError()) {
+        <p class="form-error" role="alert">{{ serverError() }}</p>
+      }
+      @if (submitHint()) {
+        <p class="form-error submit-hint" role="alert">{{ submitHint() }}</p>
+      }
+      <button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save profile' }}</button>
+    </form>
+  }
+</main>

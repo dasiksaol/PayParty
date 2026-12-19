@@ -68,7 +68,7 @@ describe('cleanMembers', () => {
     expect(String(m.userId)).toBe(String(sean.userId));
     expect(m.role).toBe('mod');
     expect(m.email).toBe('sean@test.com');
-    expect(m.name).toBe('Sean B');
+    expect(m.name).toBe('Sean'); // joined members keep their account name
   });
 
   test('new members need an email, old members without one may stay', () => {

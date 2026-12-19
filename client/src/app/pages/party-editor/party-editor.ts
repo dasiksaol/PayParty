@@ -43,7 +43,12 @@ export class PartyEditor implements OnInit {
     if (!this.partyId) {
       // "New party": I'm the first member, then one empty row for a friend
       const me = this.auth.user();
-      if (me) this.members.at(0).patchValue({ name: me.name, email: me.email });
+      if (me) {
+        const row = this.members.at(0);
+        row.patchValue({ name: me.name, email: me.email, joined: true });
+        row.controls.name.disable(); // my account name
+        row.controls.email.disable();
+      }
       return;
     }
 
@@ -66,7 +71,8 @@ export class PartyEditor implements OnInit {
     const joined = !!m?.userId; // they linked their account, so their email can't change
     return this.fb.nonNullable.group({
       _id: [m?._id ?? ''],
-      name: [m?.name ?? '', [Validators.required, Validators.maxLength(40)]],
+      // Joined members always use their account name, so it can't be typed here
+      name: [{ value: m?.name ?? '', disabled: joined }, [Validators.required, Validators.maxLength(40)]],
       // Members from before emails existed may have none; new rows must have one
       email: [
         { value: m?.email ?? '', disabled: joined },

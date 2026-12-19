@@ -49,6 +49,23 @@ export class AuthService {
         .pipe(tap((res) => this.saveSession(res)));
     }
 
+    // Settings page: needs the current password. The server sends a fresh token,
+    // because changing the password logs out every other device.
+    changePassword(currentPassword: string, newPassword: string): Observable<AuthResponse> {
+        return this.http
+        .post<AuthResponse>(`${environment.apiUrl}/profile/password`, { currentPassword, newPassword })
+        .pipe(tap((res) => this.saveSession(res)));
+    }
+
+    // After the profile page changes my name, keep the saved copy in step
+    updateUser(changes: Partial<User>): void {
+        const user = this.user();
+        if (!user) return;
+        const next = { ...user, ...changes };
+        localStorage.setItem(USER_KEY, JSON.stringify(next));
+        this.user.set(next);
+    }
+
     logout(): void {
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(USER_KEY);

@@ -36,6 +36,7 @@ exports.acceptInvite = async (req, res) => {
 
     const me = party.members.find((m) => m.email === req.user.email && !m.userId);
     me.userId = req.user._id;
+    me.name = req.user.name; // joined members use their account name
     party.joinRequests = party.joinRequests.filter((r) => !same(r.user, req.user._id));
 
     await party.save();
@@ -147,6 +148,7 @@ exports.approveRequest = async (req, res) => {
     const invited = party.members.find((m) => m.email === user.email && !m.userId);
     if (invited) {
         invited.userId = user._id;
+        invited.name = user.name;
     } else if (!party.members.some((m) => same(m.userId, user._id))) {
         party.members.push({ name: user.name, email: user.email, userId: user._id });
     }

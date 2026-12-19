@@ -22,7 +22,8 @@ function cleanMembers(input, existing = []) {
         }
         return {
             _id: old ? old._id : undefined,
-            name: m?.name,
+            // Members who joined keep their account name; the owner can't rename them
+            name: old && old.userId ? old.name : m?.name,
             email,
             userId: old ? old.userId : null,
             role: old ? old.role : 'member',
@@ -39,7 +40,10 @@ function cleanMembers(input, existing = []) {
 // If one of the members has my email, that member is me: link it to my account
 function linkMe(members, user) {
     for (const m of members) {
-        if (m.email === user.email && !m.userId) m.userId = user._id;
+        if (m.email === user.email && !m.userId) {
+            m.userId = user._id;
+            m.name = user.name; // joined members use their account name
+        }
     }
     return members;
 }

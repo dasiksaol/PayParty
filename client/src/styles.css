@@ -600,7 +600,7 @@ button[type='submit']:disabled:hover {
   .page-header .button {
     width: 100%;
   }
-  .topbar-user {
+  .topbar-name {
     display: none;
   }
 }
@@ -852,4 +852,620 @@ label.pick {
   margin: 0;
   padding: 0.3rem 0.9rem;
   font-size: 0.72rem;
+}
+
+/* ---------- Profile ---------- */
+.topbar-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+  color: var(--muted);
+}
+.topbar-user:hover {
+  color: var(--lime);
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--lime);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.label-note {
+  margin-left: 0.4rem;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+  color: var(--muted);
+}
+input:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.qr-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.qr-preview {
+  width: 160px;
+  height: 160px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: var(--radius-sm);
+  padding: 6px;
+}
+.qr-empty {
+  width: 160px;
+  height: 160px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.qr-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 180px;
+}
+.qr-actions button {
+  margin-top: 0;
+}
+/* A file input styled like our buttons */
+label.upload-button {
+  display: inline-flex;
+  margin: 0;
+  padding: 0.6rem 1.15rem;
+  border-radius: 999px;
+  background: var(--lime);
+  color: #000;
+  font: 600 0.85rem var(--body);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+label.upload-button input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+label.upload-button:focus-within {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+label.upload-button.busy {
+  opacity: 0.5;
+}
+.link-edit {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  gap: 0 0.5rem;
+  align-items: end;
+  margin-bottom: 0.5rem;
+}
+.link-edit button {
+  margin-top: 0;
+}
+.link-edit .field-error {
+  grid-column: 1 / -1;
+}
+
+/* How to pay someone */
+.pay-info-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+  padding-top: 0.5rem;
+}
+a.pay-link {
+  display: block;
+  padding: 0.35rem 0;
+  font-weight: 600;
+}
+.pay-note {
+  margin: 0.35rem 0 0;
+  color: var(--text);
+}
+button.see-more {
+  display: inline-block;
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 560px) {
+  .link-edit {
+    grid-template-columns: 1fr;
+  }
+  .link-edit button {
+    justify-self: start;
+  }
+  .topbar-name {
+    display: none;
+  }
+}
+
+/* =========================================================
+   Calmer look (Dec 19): normal capitals, quieter buttons,
+   lime only for the main action and good news.
+   These rules come last so they win over the ones above.
+   ========================================================= */
+h1 {
+  text-transform: none;
+  letter-spacing: 0;
+}
+h2,
+h3,
+.card h2,
+.panel h2,
+.balances h2,
+.fold > summary h2,
+.fold > summary h3 {
+  font-family: var(--body);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+h2 {
+  font-size: 1.1rem;
+}
+h3,
+.panel h3,
+.balances h3 {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.card h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+}
+label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+legend {
+  font-family: var(--body);
+  text-transform: none;
+  font-weight: 600;
+}
+.badge,
+.badge.payer {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+  font-size: 0.75rem;
+}
+
+/* Buttons: quiet by default, one bright one where it matters */
+button,
+.button {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.9rem;
+}
+button:not([type='submit']):not(.solid):not(.link) {
+  background: var(--surface-2);
+  border-color: transparent;
+}
+button:not([type='submit']):not(.solid):not(.link):hover {
+  border-color: var(--border);
+  color: var(--text);
+  background: #232323;
+}
+button.small,
+.pay button.small,
+.pay-inline button.small {
+  margin-top: 0;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.8rem;
+}
+button.quiet.danger:hover {
+  color: var(--danger);
+}
+.button.secondary {
+  background: var(--surface-2);
+  border-color: transparent;
+  color: var(--text);
+}
+.button.secondary:hover {
+  background: #232323;
+  box-shadow: none;
+}
+label.upload-button {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.quiet-link {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+.quiet-link:hover {
+  color: var(--lime);
+}
+
+/* Party header */
+.party-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-top: 0.25rem;
+}
+.party-head h1 {
+  margin-bottom: 0.25rem;
+}
+.members-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.35rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.88rem;
+}
+.members-chip:hover {
+  border-color: var(--lime);
+}
+.avatar-stack {
+  display: inline-flex;
+}
+.avatar-stack .avatar + .avatar {
+  margin-left: -0.45rem;
+}
+.avatar.small {
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 0.7rem;
+  border: 2px solid var(--surface);
+}
+.dot-badge {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--lime);
+  color: #000;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* The big balance card */
+.hero {
+  position: relative;
+  margin: 1.25rem 0 1rem;
+  padding: 1.25rem 1.4rem;
+  border-radius: 20px;
+  background: var(--lime);
+  color: #000;
+}
+.hero-label {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  opacity: 0.75;
+}
+.hero-amount {
+  margin: 0.1rem 0 0;
+  font-family: var(--display);
+  font-size: clamp(2.2rem, 9vw, 3rem);
+  font-weight: 700;
+  line-height: 1;
+}
+.hero-sub {
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+.hero-button {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  background: #000;
+  color: var(--lime);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.hero-button:hover {
+  background: #1a1a1a;
+}
+.summary {
+  display: none; /* replaced by .hero */
+}
+
+/* Sections fold closed by default: make the closed state look tidy */
+.panel.fold,
+.section-fold {
+  padding: 0.9rem 1.2rem;
+}
+.section-fold {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-top: 1rem;
+}
+.fold-hint {
+  font-size: 0.85rem;
+}
+.debts .debt-amount {
+  font-family: var(--display);
+  font-size: 1.15rem;
+}
+
+/* Compact receipt filters */
+.filter-bar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.25rem;
+}
+.filter-bar .filter-search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.8rem;
+}
+.filter-bar button {
+  margin-top: 0;
+  flex-shrink: 0;
+}
+.filter-bar .count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  margin-left: 0.3rem;
+  border-radius: 999px;
+  background: var(--lime);
+  color: #000;
+  font-size: 0.7rem;
+}
+.sort-select {
+  width: auto;
+  flex-shrink: 0;
+  padding: 0.5rem 0.6rem;
+}
+.filters {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 0.5rem;
+  padding: 0 0.9rem 0.9rem;
+  background: var(--bg);
+}
+.list-tools .pay-inline {
+  gap: 0.35rem;
+}
+.list-tools button.link {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* Members page rows */
+.eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.rows {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+.rows li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.rows li:last-child {
+  border-bottom: none;
+}
+.row-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.row-sub {
+  color: var(--muted);
+  font-size: 0.82rem;
+  margin: 0.25rem 0;
+}
+.row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.row-actions button {
+  margin-top: 0;
+}
+.tag {
+  font-size: 0.75rem;
+  color: var(--muted);
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.tag.tag-on {
+  color: var(--lime);
+  background: var(--lime-dim);
+}
+.panel.highlight {
+  border-color: rgba(200, 245, 60, 0.45);
+}
+.panel .link-row + .row-sub {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 560px) {
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .filters > div:first-child {
+    grid-column: 1 / -1;
+  }
+  .rows li {
+    flex-wrap: wrap;
+  }
+}
+
+/* Profile QR codes, person page, settings (Dec 19) */
+.qr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  max-width: 600px;
+  gap: 0.75rem;
+  margin: 0.5rem 0 1rem;
+}
+.qr-card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  min-width: 0;
+}
+.qr-card .qr-preview {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.qr-card figcaption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+}
+.qr-card .qr-actions {
+  flex-direction: row;
+  justify-content: center;
+  min-width: 0;
+  flex: none;
+}
+.qr-card input {
+  margin: 0;
+}
+button.qr-card.qr-tap {
+  color: var(--text);
+  cursor: zoom-in;
+  font-weight: 400;
+}
+button.qr-card.qr-tap:hover {
+  border-color: var(--lime);
+  background: var(--surface-2);
+}
+.qr-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  margin-bottom: 0.5rem;
+}
+.qr-add > div {
+  flex: 1;
+  min-width: 200px;
+}
+.qr-add input {
+  margin-bottom: 0;
+}
+.person-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.person-head h1 {
+  margin: 0;
+}
+.avatar.big {
+  width: 56px;
+  height: 56px;
+  font-size: 1.4rem;
+}
+.qr-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.85);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+.qr-overlay figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+.qr-overlay img {
+  width: min(80vw, 380px);
+  height: min(80vw, 380px);
+  object-fit: contain;
+  background: #fff;
+  border-radius: var(--radius-sm);
+  padding: 10px;
+}
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.settings-row:last-child {
+  border-bottom: 0;
+}
+.topbar-settings {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  color: var(--muted);
+}
+.topbar-settings:hover,
+.topbar-settings.active {
+  color: var(--lime);
+  background: var(--surface-2);
+}
+a.button.quiet {
+  background: var(--surface-2);
+  border-color: transparent;
+  color: var(--text);
+  box-shadow: none;
+}
+a.button.quiet:hover {
+  border-color: var(--border);
+}
+a.button.small {
+  margin-top: 0;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.8rem;
 }

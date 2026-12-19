@@ -14,6 +14,10 @@ module.exports = (err, req, res, next) => {
         return res.status(400).json({error: 'Request body is not valid JSON'});
     }
 
+    if (err.type === 'entity.too.large') {
+        return res.status(413).json({error: 'That is too big to upload. Try a smaller picture.'});
+    }
+
     if (err.code === 11000) {
     const field = Object.keys(err.keyValue)[0];
     return res.status(409).json({ error: `That ${field} is already in use`});

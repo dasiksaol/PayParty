@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, forkJoin } from 'rxjs';
-import { JoinRequest, Member, Party, PartyService } from '../../core/party.service';
+import { Party, PartyService } from '../../core/party.service';
 import { Receipt, ReceiptService } from '../../core/receipt.service';
 import {
   Balances,
@@ -44,10 +44,8 @@ export class PartyDetail implements OnInit {
   receipts = signal<Receipt[]>([]);
   payments = signal<PaymentRequest[]>([]);
   balances = signal<Balances | null>(null);
-  joinRequests = signal<JoinRequest[]>([]);
   busyPaymentId = signal<string | null>(null); // the button that is saving
   busy = signal(false); // a manage action is saving
-  copied = signal(false);
   loading = signal(true);
   error = signal<string | null>(null); // the page could not load
   actionError = signal<string | null>(null); // an action failed
@@ -87,6 +85,11 @@ export class PartyDetail implements OnInit {
   shownReceipts = computed(() =>
     filterReceipts(this.receipts(), this.payments(), this.filter(), this.myMemberId()),
   );
+  filtersOpen = signal(false); // the Show / From / To box under the search bar
+  filterCount = computed(() => {
+    const f = this.filter();
+    return [f.show !== 'all', !!f.from, !!f.to].filter(Boolean).length;
+  });
   filterActive = computed(() => {
     const f = this.filter();
     return !!(f.search || f.from || f.to || f.show !== 'all');
@@ -102,6 +105,41 @@ export class PartyDetail implements OnInit {
   amountText = signal('');
   amountError = signal<string | null>(null);
 
+  // ----- Short lists: show 3, then "See more" -----
+  private expandedLists = signal<Set<string>>(new Set());
+
+  // Debts I'm part of come first
+  sortedDebts = computed(() => {
+    const me = this.myMemberId();
+    const mine = (d: Debt) => (d.from === me || d.to === me ? 0 : 1);
+    return [...(this.balances()?.debts ?? [])].sort((a, b) => mine(a) - mine(b));
+  });
+
+  // Receipt payments and custom amounts in one list, newest first
+  recentItems = computed(() => {
+    const b = this.balances();
+    if (!b) return [];
+    const items = [
+      ...(b.settlements ?? [])
+        .filter((s) => s.status === 'confirmed')
+        .map((s) => ({
+          id: s._id,
+          text: `${this.memberName(s.from)} paid ${this.memberName(s.to)} toward the balance`,
+          amountCents: s.amountCents,
+          date: s.confirmedAt ?? s.createdAt,
+        })),
+      ...b.recentPayments.map((pay) => ({
+        id: pay._id,
+        text: `${this.memberName(pay.memberId)} paid ${this.memberName(pay.payerId)} for ${this.receiptTitle(pay.receipt)}`,
+        amountCents: pay.amountCents,
+        date: pay.paidAt,
+      })),
+    ];
+    return items.sort((x, y) => String(y.date).localeCompare(String(x.date)));
+  });
+
+  // ----- How to pay someone (their QR, links, note) -----
+
   pendingSettlements = computed(() =>
     (this.balances()?.settlements ?? []).filter((s) => s.status === 'pending'),
   );
@@ -109,14 +147,6 @@ export class PartyDetail implements OnInit {
     (this.balances()?.settlements ?? []).filter((s) => s.status === 'confirmed'),
   );
 
-  inviteUrl = computed(() => {
-    const code = this.party()?.inviteCode;
-    return code ? `${location.origin}/join/${code}` : '';
-  });
-  linkExpired = computed(() => {
-    const at = this.party()?.inviteExpiresAt;
-    return !!at && new Date(at).getTime() < Date.now();
-  });
 
   ngOnInit(): void {
     this.partyId = this.route.snapshot.paramMap.get('id') ?? '';
@@ -139,7 +169,6 @@ export class PartyDetail implements OnInit {
         this.payments.set(payments);
         this.balances.set(balances);
         this.loading.set(false);
-        if (this.isManager()) this.loadRequests();
       },
       error: (err: HttpErrorResponse) => {
         this.error.set(errorMessage(err));
@@ -163,13 +192,6 @@ export class PartyDetail implements OnInit {
   memberName(id: string): string {
     const name = this.names().get(id) ?? 'Former member';
     return id === this.myMemberId() ? `${name} (you)` : name;
-  }
-
-  memberStatus(m: Member): string {
-    if (m.userId && m.userId === this.party()?.owner) return 'Owner';
-    if (m.userId) return m.role === 'mod' ? 'Mod' : 'Joined';
-    if (m.email) return 'Invited';
-    return 'Name only';
   }
 
   paymentFor(receipt: Receipt, memberId: string): PaymentRequest | undefined {
@@ -224,15 +246,6 @@ export class PartyDetail implements OnInit {
     });
   }
 
-  // ----- Owner and mods: invite link, join requests, roles -----
-
-  loadRequests(): void {
-    this.partyService.joinRequests(this.partyId).subscribe({
-      next: (list) => this.joinRequests.set(list),
-      error: (err: HttpErrorResponse) => this.actionError.set(errorMessage(err)),
-    });
-  }
-
   private run<T>(request: Observable<T>, done: (value: T) => void): void {
     this.busy.set(true);
     this.actionError.set(null);
@@ -246,46 +259,6 @@ export class PartyDetail implements OnInit {
         this.actionError.set(errorMessage(err));
       },
     });
-  }
-
-  makeLink(): void {
-    this.run(this.partyService.createLink(this.partyId), (link) => {
-      this.party.update((p) => (p ? { ...p, ...link } : p));
-      this.copied.set(false);
-    });
-  }
-
-  turnOffLink(): void {
-    if (!confirm('Turn off the invite link? People with the old link won’t be able to ask to join.')) return;
-    this.run(this.partyService.deleteLink(this.partyId), () =>
-      this.party.update((p) => (p ? { ...p, inviteCode: undefined, inviteExpiresAt: undefined } : p)),
-    );
-  }
-
-  copyLink(): void {
-    navigator.clipboard?.writeText(this.inviteUrl()).then(
-      () => this.copied.set(true),
-      () => this.copied.set(false),
-    );
-  }
-
-  approve(req: JoinRequest): void {
-    this.run(this.partyService.approve(this.partyId, req._id), (party) => {
-      this.party.set(party);
-      this.joinRequests.update((list) => list.filter((r) => r._id !== req._id));
-      this.notice.set(`${req.user.name} joined the party.`);
-    });
-  }
-
-  decline(req: JoinRequest): void {
-    this.run(this.partyService.decline(this.partyId, req._id), () =>
-      this.joinRequests.update((list) => list.filter((r) => r._id !== req._id)),
-    );
-  }
-
-  toggleMod(m: Member): void {
-    const role = m.role === 'mod' ? 'member' : 'mod';
-    this.run(this.partyService.setRole(this.partyId, m._id, role), (party) => this.party.set(party));
   }
 
   // ----- Collapsible sections -----
@@ -303,13 +276,13 @@ export class PartyDetail implements OnInit {
   }
 
   // key: 'members' | 'balances' | 'receipts' | 'r:<receiptId>'
-  isOpen(key: string, fallback = true): boolean {
+  isOpen(key: string, fallback = false): boolean {
     return this.openState()[key] ?? fallback;
   }
 
-  // Receipts start open only if they still need something from me
+  // Everything starts closed; the page remembers what you open
   receiptOpen(r: Receipt): boolean {
-    return this.isOpen('r:' + r._id, this.needsMe(r));
+    return this.isOpen('r:' + r._id);
   }
 
   onToggle(key: string, event: Event): void {
@@ -529,5 +502,39 @@ export class PartyDetail implements OnInit {
             : `Marked as sent. ${this.memberName(d.to)} needs to confirm.`,
         ),
     );
+  }
+
+  // ----- Short lists -----
+
+  isExpanded(key: string): boolean {
+    return this.expandedLists().has(key);
+  }
+
+  shown<T>(list: T[], key: string): T[] {
+    return this.isExpanded(key) ? list : list.slice(0, 3);
+  }
+
+  toggleList(key: string): void {
+    this.expandedLists.update((set) => {
+      const next = new Set(set);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  // ----- How to pay -----
+
+  initial(name: string): string {
+    return (name || '?').trim().charAt(0).toUpperCase();
+  }
+
+  firstName(memberId: string): string {
+    return (this.names().get(memberId) ?? 'them').split(' ')[0];
+  }
+
+  // Account id of a member who joined, so we can link to their profile (QR codes, links)
+  userIdOf(memberId: string): string | null {
+    return this.party()?.members.find((m) => m._id === memberId)?.userId ?? null;
   }
 }

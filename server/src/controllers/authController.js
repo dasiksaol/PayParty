@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const { sendMail } = require('../utils/mailer');
+const { syncMemberNames } = require('../utils/names');
 
 const RESET_MINUTES = 30;
 
@@ -41,6 +42,8 @@ exports.login = async (req, res) => {
     }).select('+passwordHash');
     const ok = user && (await bcrypt.compare(String(password), user.passwordHash));
     if (!ok) throw new AppError('Invalid email or password', 401);
+    // Fix up older parties that still show a typed name for me (runs in the background)
+    syncMemberNames(user).catch((err) => console.error('Could not sync names:', err.message));
     res.json({ token: signToken(user), user: publicUser(user) });
 };
 
@@ -107,3 +110,7 @@ exports.resetPassword = async (req, res) => {
 function escapeHtml(text) {
     return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
+
+// Shared with the profile controller (change password gives a fresh token)
+exports.signToken = signToken;
+exports.publicUser = publicUser;

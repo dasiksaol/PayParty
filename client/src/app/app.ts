@@ -25,9 +25,8 @@ export class App {
       });
   }
 
-  logout(): void {
-    this.auth.logout();
-    this.router.navigateByUrl('/login');
+  initial(): string {
+    return (this.auth.user()?.name ?? '?').trim().charAt(0).toUpperCase();
   }
 
   reload(): void {

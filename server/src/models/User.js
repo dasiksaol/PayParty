@@ -28,6 +28,20 @@ const userSchema = new mongoose.Schema(
         resetTokenHash: { type: String, select: false },
         resetTokenExpires: { type: Date, select: false },
 
+        // How friends can pay me (shown in parties I'm in)
+        payNote: { type: String, trim: true, maxlength: 200, default: '' }, // e.g. "ABA 000 123 456"
+        payLinks: {
+            type: [{ _id: false, label: String, url: String }],
+            default: [],
+        },
+        // QR code pictures (data URLs), each with a name like "ABA" or "Wing"
+        payQrs: {
+            type: [{ label: { type: String, trim: true, maxlength: 30 }, image: String }],
+            default: [],
+            select: false,
+        },
+        payQr: { type: String, select: false }, // old single QR (moved into payQrs when touched)
+
         // Login tokens issued before this moment stop working (set when the password changes)
         passwordChangedAt: { type: Date },
     },

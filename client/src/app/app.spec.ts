@@ -23,13 +23,13 @@ describe('App', () => {
     expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
 
-  it('shows Log out only when signed in', async () => {
+  it('shows my name and a Settings link when signed in', async () => {
     localStorage.setItem('payparty_user', JSON.stringify({ id: '1', name: 'Cole', email: 'a@b.com' }));
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    const text = (fixture.nativeElement as HTMLElement).textContent;
-    expect(text).toContain('Cole');
-    expect(text).toContain('Log out');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Cole');
+    expect(el.querySelector('a[href="/settings"]')).not.toBeNull();
     localStorage.clear();
   });
 });

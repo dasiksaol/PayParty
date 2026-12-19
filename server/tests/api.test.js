@@ -67,3 +67,10 @@ describe('API', () => {
     expect(res.body.error).toMatch(/at least 8/);
   });
 });
+
+test('profile needs a login (401)', async () => {
+  const request = require('supertest');
+  const app = require('../src/app');
+  const res = await request(app).get('/api/v1/profile');
+  expect(res.status).toBe(401);
+});

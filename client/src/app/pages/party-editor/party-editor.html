@@ -20,14 +20,17 @@
       <fieldset formArrayName="members">
         <legend>Members</legend>
         <p class="muted">
-          Add each friend's name and the email they use (or will use) for PayParty.
-          They'll get an invite when they log in. You can also share an invite link from the party page.
+          Add each friend's email. Once they join, their PayParty account name is used.
+          You can also share an invite link from the party page.
         </p>
 
         @for (member of members.controls; track member; let i = $index) {
           <div class="member-row" [formGroupName]="i">
             <div>
-              <label [attr.for]="'member-' + i">Name</label>
+              <label [attr.for]="'member-' + i">
+                Name
+                @if (member.controls.joined.value) { <span class="label-note">from their account</span> }
+              </label>
               <input [id]="'member-' + i" type="text" formControlName="name"
                 [attr.aria-invalid]="member.controls.name.touched && member.controls.name.invalid"
                 [attr.aria-describedby]="'member-error-' + i" />

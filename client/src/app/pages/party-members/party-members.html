@@ -1,0 +1,95 @@
+<main class="page">
+  <a [routerLink]="['/parties', partyId]">← Back to party</a>
+
+  @if (loading()) {
+    <p role="status">Loading members…</p>
+  } @else if (error()) {
+    <div class="form-error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" (click)="load()">Try again</button>
+    </div>
+  } @else if (party(); as p) {
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">{{ p.name }}</p>
+        <h1>Members</h1>
+      </div>
+      @if (isOwner()) {
+        <a class="button secondary" [routerLink]="['/parties', p._id, 'edit']">Add or remove</a>
+      }
+    </header>
+
+    @if (notice()) {
+      <p class="notice" role="status">{{ notice() }}</p>
+    }
+    @if (actionError()) {
+      <p class="form-error" role="alert">{{ actionError() }}</p>
+    }
+
+    @if (isManager() && joinRequests().length > 0) {
+      <section class="panel highlight">
+        <h2>Asking to join</h2>
+        <ul class="rows">
+          @for (r of joinRequests(); track r._id) {
+            <li>
+              <span class="avatar" aria-hidden="true">{{ initial(r.user.name) }}</span>
+              <span class="row-main">
+                <span>{{ r.user.name }}</span>
+                <span class="row-sub">{{ r.user.email }}</span>
+              </span>
+              <span class="row-actions">
+                <button type="button" class="solid small" (click)="approve(r)" [disabled]="busy()">Approve</button>
+                <button type="button" class="quiet small" (click)="decline(r)" [disabled]="busy()">Decline</button>
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="panel">
+      <h2>{{ p.members.length }} {{ p.members.length === 1 ? 'member' : 'members' }}</h2>
+      <ul class="rows">
+        @for (m of p.members; track m._id) {
+          <li>
+            <span class="avatar" aria-hidden="true">{{ initial(m.name) }}</span>
+            <span class="row-main">
+              <span>@if (m.userId) { <a [routerLink]="['/people', m.userId]" [queryParams]="{ from: partyId }">{{ m.name }}</a> } @else { {{ m.name }} }@if (m._id === myMemberId()) { <span class="row-sub"> (you)</span> }</span>
+              @if (m.email && isManager()) { <span class="row-sub">{{ m.email }}</span> }
+            </span>
+            <span class="row-actions">
+              <span class="tag" [class.tag-on]="!!m.userId">{{ memberStatus(m) }}</span>
+              @if (isOwner() && m.userId && m.userId !== p.owner) {
+                <button type="button" class="quiet small" (click)="toggleMod(m)" [disabled]="busy()">
+                  {{ m.role === 'mod' ? 'Remove mod' : 'Make mod' }}
+                </button>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    @if (isManager()) {
+      <section class="panel">
+        <h2>Invite link</h2>
+        @if (p.inviteCode && !linkExpired()) {
+          <div class="link-row">
+            <input type="text" readonly [value]="inviteUrl()" aria-label="Invite link" (focus)="$any($event.target).select()" />
+            <button type="button" class="solid" (click)="copyLink()">{{ copied() ? 'Copied' : 'Copy' }}</button>
+          </div>
+          <p class="row-sub">
+            You approve everyone who asks. Expires {{ p.inviteExpiresAt | date: 'mediumDate' }}.
+          </p>
+          <div class="row-actions">
+            <button type="button" class="quiet small" (click)="makeLink()" [disabled]="busy()">New link</button>
+            <button type="button" class="quiet small" (click)="turnOffLink()" [disabled]="busy()">Turn off</button>
+          </div>
+        } @else {
+          @if (linkExpired()) { <p class="row-sub">The last link expired.</p> }
+          <button type="button" class="solid" (click)="makeLink()" [disabled]="busy()">Create invite link</button>
+        }
+      </section>
+    }
+  }
+</main>

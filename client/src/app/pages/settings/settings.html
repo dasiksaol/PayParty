@@ -1,0 +1,81 @@
+<main class="page">
+  <a routerLink="/parties">← Back to parties</a>
+  <h1>Settings</h1>
+
+  <section class="panel">
+    <h2>Account</h2>
+    <div class="settings-row">
+      <span class="row-main">
+        <span class="row-sub">Name</span>
+        <span>{{ auth.user()?.name }}</span>
+      </span>
+      <a class="quiet-link" routerLink="/profile">Change on profile</a>
+    </div>
+    <div class="settings-row">
+      <span class="row-main">
+        <span class="row-sub">Email</span>
+        <span>{{ auth.user()?.email }}</span>
+      </span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Change password</h2>
+    @if (notice()) {
+      <p class="notice" role="status">{{ notice() }}</p>
+    }
+    <form [formGroup]="form" (ngSubmit)="changePassword()" novalidate>
+      <label for="currentPassword">Current password</label>
+      <div class="password-field">
+        <input id="currentPassword" [type]="showPassword() ? 'text' : 'password'" formControlName="currentPassword"
+          autocomplete="current-password"
+          [attr.aria-invalid]="form.controls.currentPassword.touched && form.controls.currentPassword.invalid" />
+        <button type="button" class="reveal" (click)="showPassword.set(!showPassword())"
+          [attr.aria-pressed]="showPassword()" aria-controls="currentPassword">{{ showPassword() ? 'Hide' : 'Show' }}</button>
+      </div>
+      @if (form.controls.currentPassword.touched && form.controls.currentPassword.invalid) {
+        <p class="field-error">Type your current password.</p>
+      }
+
+      <label for="newPassword">New password</label>
+      <div class="password-field">
+        <input id="newPassword" [type]="showPassword() ? 'text' : 'password'" formControlName="newPassword"
+          autocomplete="new-password"
+          [attr.aria-invalid]="form.controls.newPassword.touched && form.controls.newPassword.invalid" />
+        <button type="button" class="reveal" (click)="showPassword.set(!showPassword())"
+          [attr.aria-pressed]="showPassword()" aria-controls="newPassword">{{ showPassword() ? 'Hide' : 'Show' }}</button>
+      </div>
+      @if (form.controls.newPassword.touched && form.controls.newPassword.invalid) {
+        <p class="field-error">
+          @if (form.controls.newPassword.hasError('required')) { New password is required. }
+          @else { Use at least 8 characters. }
+        </p>
+      }
+
+      <label for="confirm">Confirm new password</label>
+      <input id="confirm" [type]="showPassword() ? 'text' : 'password'" formControlName="confirm" autocomplete="new-password"
+        [attr.aria-invalid]="form.controls.confirm.touched && (form.controls.confirm.invalid || form.hasError('mismatch'))" />
+      @if (form.controls.confirm.touched && (form.controls.confirm.invalid || form.hasError('mismatch'))) {
+        <p class="field-error">
+          @if (form.controls.confirm.hasError('required')) { Type the new password again. }
+          @else { The new passwords do not match. }
+        </p>
+      }
+
+      @if (serverError()) {
+        <p class="form-error" role="alert">{{ serverError() }}</p>
+      }
+      @if (submitHint()) {
+        <p class="form-error submit-hint" role="alert">{{ submitHint() }}</p>
+      }
+      <button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Change password' }}</button>
+    </form>
+    <p class="muted">Forgot it? <a routerLink="/forgot-password">Reset it by email</a>.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Log out</h2>
+    <p class="muted">You can log back in any time with your email and password.</p>
+    <button type="button" class="danger" (click)="logout()">Log out</button>
+  </section>
+</main>

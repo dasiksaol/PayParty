@@ -179,6 +179,31 @@ async function register(name) {
   bal = await seanOwesMia();
   check('Sean is settled with Mia', bal.debt === 0, bal.body);
 
+  // ----- Profile: account names and how-to-pay info -----
+  r = await call('PATCH', '/profile', mia.token, { name: 'Mia Renamed', payNote: 'ABA 000 111 222', payLinks: [{ label: 'PayPal', url: 'https://paypal.me/mia' }] });
+  check('Mia updates her profile', r.status === 200 && r.body.name === 'Mia Renamed', r.body);
+  r = await call('PATCH', '/profile', mia.token, { payLinks: [{ label: 'Bad', url: 'javascript:alert(1)' }] });
+  check('bad payment link refused (400)', r.status === 400, r.body);
+  r = await call('POST', '/profile/qrs', mia.token, { label: 'ABA', image: 'data:image/png;base64,iVBORw0KGgo=' });
+  check('Mia adds a QR code', r.status === 201 && r.body.payQrs.length === 1, r.body);
+  r = await call('POST', '/profile/qrs', mia.token, { label: 'Wing', image: 'data:image/png;base64,iVBORw0KGgo=' });
+  check('Mia adds a second QR code', r.status === 201 && r.body.payQrs.length === 2, r.status);
+  r = await call('DELETE', `/profile/qrs/${r.body.payQrs[1].id}`, mia.token);
+  check('Mia removes one', r.status === 200 && r.body.payQrs.length === 1, r.body);
+  r = await call('GET', `/parties/${party._id}`, owner.token);
+  const miaMember = r.body.members.find((m) => m.email === mia.email);
+  check('party shows Mia’s new account name', miaMember?.name === 'Mia Renamed', r.body.members);
+  r = await call('GET', `/profile/people/${miaMember.userId}`, sean.token);
+  check('Sean sees Mia’s profile', r.status === 200 && r.body.payNote === 'ABA 000 111 222' && r.body.payQrs.length === 1 && r.body.email === undefined, r.body);
+  r = await call('GET', `/profile/people/${miaMember.userId}`, stranger.token);
+  check('strangers cannot see Mia’s profile (404)', r.status === 404, r.status);
+  r = await call('POST', '/profile/password', stranger.token, { currentPassword: 'wrong-pass', newPassword: 'another-pass-1' });
+  check('wrong current password refused (400)', r.status === 400, r.body);
+  r = await call('GET', `/parties/${party._id}`, owner.token);
+  const typed = r.body.members.map((m) => ({ _id: m._id, name: 'Typed name', email: m.email }));
+  r = await call('PATCH', `/parties/${party._id}`, owner.token, { name: party.name, members: typed });
+  check('owner cannot rename joined members', r.status === 200 && r.body.members.filter((m) => m.userId).every((m) => m.name !== 'Typed name'), r.body);
+
   // Clean up
   r = await call('DELETE', `/parties/${party._id}`, owner.token);
   check('owner deletes the test party', r.status === 204, r.status);

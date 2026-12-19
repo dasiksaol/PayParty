@@ -1,0 +1,65 @@
+<main class="page">
+  @if (fromParty) {
+    <a [routerLink]="['/parties', fromParty]">← Back to party</a>
+  } @else {
+    <a routerLink="/parties">← Back to parties</a>
+  }
+
+  @if (loading()) {
+    <p role="status">Loading profile…</p>
+  } @else if (error()) {
+    <p class="form-error" role="alert">{{ error() }}</p>
+  } @else if (person(); as p) {
+    <div class="person-head">
+      <span class="avatar big" aria-hidden="true">{{ initial(p.name) }}</span>
+      <div>
+        <h1>{{ p.name }}</h1>
+        @if (isMe()) {
+          <a class="quiet-link" routerLink="/profile">Edit my profile</a>
+        }
+      </div>
+    </div>
+
+    @if (!hasPayInfo()) {
+      <section class="panel">
+        <p class="muted">
+          {{ isMe() ? "You haven't" : p.name + " hasn't" }} added any payment details yet.
+        </p>
+      </section>
+    } @else {
+      @if (p.payQrs.length) {
+        <section class="panel">
+          <h2>QR codes</h2>
+          <p class="muted">Tap a code to make it bigger.</p>
+          <div class="qr-grid">
+            @for (qr of p.payQrs; track qr.id) {
+              <button type="button" class="qr-card qr-tap" (click)="bigQr.set(qr)" [attr.aria-label]="'Show ' + qr.label + ' QR code bigger'">
+                <img class="qr-preview" [src]="qr.image" alt="" />
+                <strong>{{ qr.label }}</strong>
+              </button>
+            }
+          </div>
+        </section>
+      }
+      @if (p.payLinks.length || p.payNote) {
+        <section class="panel">
+          <h2>Other ways to pay</h2>
+          @for (link of p.payLinks; track link.url) {
+            <a class="pay-link" [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }} ↗</a>
+          }
+          @if (p.payNote) { <p class="pay-note">{{ p.payNote }}</p> }
+        </section>
+      }
+    }
+
+    @if (bigQr(); as qr) {
+      <div class="qr-overlay" role="dialog" aria-modal="true" [attr.aria-label]="qr.label + ' QR code'" (click)="bigQr.set(null)">
+        <figure (click)="$event.stopPropagation()">
+          <img [src]="qr.image" [alt]="qr.label + ' QR code'" />
+          <figcaption>{{ qr.label }} · {{ p.name }}</figcaption>
+          <button type="button" (click)="bigQr.set(null)">Close</button>
+        </figure>
+      </div>
+    }
+  }
+</main>
