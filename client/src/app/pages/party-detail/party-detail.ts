@@ -1,5 +1,5 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, forkJoin } from 'rxjs';
@@ -28,7 +28,7 @@ type Debt = Balances['debts'][number];
 
 @Component({
   selector: 'app-party-detail',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, NgTemplateOutlet],
   templateUrl: './party-detail.html',
   styleUrl: './party-detail.css',
 })
@@ -74,11 +74,6 @@ export class PartyDetail implements OnInit {
     () => new Map(this.payments().map((p) => [`${p.receipt}:${p.memberId}`, p])),
   );
 
-  // What I owe and what I'm owed, from the balances
-  mySummary = computed(() => {
-    const id = this.myMemberId();
-    return this.balances()?.members.find((m) => m.memberId === id) ?? null;
-  });
 
   // ----- Receipt filter + sort -----
   filter = signal<ReceiptFilter>({ ...DEFAULT_FILTER });
@@ -108,12 +103,21 @@ export class PartyDetail implements OnInit {
   // ----- Short lists: show 3, then "See more" -----
   private expandedLists = signal<Set<string>>(new Set());
 
-  // Debts I'm part of come first
-  sortedDebts = computed(() => {
+  // Only debts I'm part of are shown: what I owe, and what I'm owed (biggest first)
+  private myDebts = computed(() => {
     const me = this.myMemberId();
-    const mine = (d: Debt) => (d.from === me || d.to === me ? 0 : 1);
-    return [...(this.balances()?.debts ?? [])].sort((a, b) => mine(a) - mine(b));
+    return [...(this.balances()?.debts ?? [])]
+      .filter((d) => d.from === me || d.to === me)
+      .sort((a, b) => b.amountCents - a.amountCents);
   });
+  iOwe = computed(() => this.myDebts().filter((d) => d.from === this.myMemberId()));
+  owedToMe = computed(() => this.myDebts().filter((d) => d.to === this.myMemberId()));
+  // Which details popup is open: "You owe" or "You're owed"
+  sideOpen = signal<'owe' | 'owed' | null>(null);
+  // Payments other people sent me that I still have to confirm
+  decisionsForMe = computed(() => this.pendingSettlements().filter((s) => this.canConfirmSettlement(s)).length);
+  iOweTotal = computed(() => this.iOwe().reduce((sum, d) => sum + d.amountCents, 0));
+  owedToMeTotal = computed(() => this.owedToMe().reduce((sum, d) => sum + d.amountCents, 0));
 
   // Receipt payments and custom amounts in one list, newest first
   recentItems = computed(() => {
@@ -121,14 +125,14 @@ export class PartyDetail implements OnInit {
     if (!b) return [];
     const items = [
       ...(b.settlements ?? [])
-        .filter((s) => s.status === 'confirmed')
+        .filter((s) => s.status === 'confirmed' && this.involvesMe(s.from, s.to))
         .map((s) => ({
           id: s._id,
           text: `${this.memberName(s.from)} paid ${this.memberName(s.to)} toward the balance`,
           amountCents: s.amountCents,
           date: s.confirmedAt ?? s.createdAt,
         })),
-      ...b.recentPayments.map((pay) => ({
+      ...b.recentPayments.filter((pay) => this.involvesMe(pay.memberId, pay.payerId)).map((pay) => ({
         id: pay._id,
         text: `${this.memberName(pay.memberId)} paid ${this.memberName(pay.payerId)} for ${this.receiptTitle(pay.receipt)}`,
         amountCents: pay.amountCents,
@@ -138,10 +142,8 @@ export class PartyDetail implements OnInit {
     return items.sort((x, y) => String(y.date).localeCompare(String(x.date)));
   });
 
-  // ----- How to pay someone (their QR, links, note) -----
-
   pendingSettlements = computed(() =>
-    (this.balances()?.settlements ?? []).filter((s) => s.status === 'pending'),
+    (this.balances()?.settlements ?? []).filter((s) => s.status === 'pending' && this.involvesMe(s.from, s.to)),
   );
   confirmedSettlements = computed(() =>
     (this.balances()?.settlements ?? []).filter((s) => s.status === 'confirmed'),
@@ -529,8 +531,27 @@ export class PartyDetail implements OnInit {
     return (name || '?').trim().charAt(0).toUpperCase();
   }
 
-  firstName(memberId: string): string {
-    return (this.names().get(memberId) ?? 'them').split(' ')[0];
+
+  openSide(side: 'owe' | 'owed'): void {
+    this.actionError.set(null);
+    this.sideOpen.set(side);
+  }
+
+  @HostListener('document:keydown.escape')
+  closeSide(): void {
+    this.sideOpen.set(null);
+    this.amountDebt.set(null);
+    this.pickingDebt.set(null);
+  }
+
+  peopleText(n: number): string {
+    return n === 1 ? '1 person' : `${n} people`;
+  }
+
+  // Is this money between me and someone else? (Other people's deals are hidden.)
+  involvesMe(a: string, b: string): boolean {
+    const me = this.myMemberId();
+    return !!me && (a === me || b === me);
   }
 
   // Account id of a member who joined, so we can link to their profile (QR codes, links)

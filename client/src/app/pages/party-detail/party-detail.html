@@ -25,21 +25,22 @@
     </a>
 
     <section class="hero" aria-label="Your balance">
-      @if (mySummary(); as me) {
-        @if (me.owesCents > 0) {
-          <p class="hero-label">You owe</p>
-          <p class="hero-amount">{{ money(me.owesCents) }}</p>
-        } @else if (me.owedCents > 0) {
-          <p class="hero-label">You're owed</p>
-          <p class="hero-amount">{{ money(me.owedCents) }}</p>
-        } @else {
-          <p class="hero-label">Balance</p>
-          <p class="hero-amount">All settled</p>
-        }
-        @if (me.owesCents > 0 && me.owedCents > 0) {
-          <p class="hero-sub">You're also owed {{ money(me.owedCents) }}</p>
-        }
-      }
+      <div class="hero-blocks">
+        <button type="button" class="hero-block owe" (click)="openSide('owe')" aria-haspopup="dialog">
+          <span class="hero-label">You owe</span>
+          <span class="hero-amount">{{ money(iOweTotal()) }}</span>
+          <span class="hero-more">
+            @if (iOwe().length) { {{ peopleText(iOwe().length) }} · Details › } @else { All clear }
+          </span>
+        </button>
+        <button type="button" class="hero-block owed" (click)="openSide('owed')" aria-haspopup="dialog">
+          <span class="hero-label">You're owed</span>
+          <span class="hero-amount">{{ money(owedToMeTotal()) }}</span>
+          <span class="hero-more">
+            @if (owedToMe().length) { {{ peopleText(owedToMe().length) }} · Details › } @else { Nobody owes you }
+          </span>
+        </button>
+      </div>
       <a class="hero-button" [routerLink]="['/parties', p._id, 'receipts', 'new']">+ Add receipt</a>
     </section>
 
@@ -50,18 +51,20 @@
       <p class="form-error" role="alert">{{ actionError() }}</p>
     }
 
-    <!-- ---------- Balances ---------- -->
+    <!-- ---------- Payments: decisions waiting + recent activity ---------- -->
     @if (balances(); as b) {
       <details class="panel fold" [open]="isOpen('balances')" (toggle)="onToggle('balances', $event)">
         <summary>
-          <h2>Balances</h2>
+          <h2>Payments</h2>
           <span class="fold-hint">
-            @if (b.debts.length === 0) { All settled } @else { {{ money(b.outstandingCents) }} outstanding }
+            @if (decisionsForMe() > 0) { <span class="dot-badge">{{ decisionsForMe() }} waiting on you</span> }
+            @else if (pendingSettlements().length > 0) { {{ pendingSettlements().length }} pending }
+            @else { Recent activity }
           </span>
         </summary>
 
         @if (pendingSettlements().length > 0) {
-          <h3>Waiting for confirmation</h3>
+          <h3>Waiting on a decision</h3>
           <ul class="shares">
             @for (s of shown(pendingSettlements(), 'pending'); track s._id) {
               <li>
@@ -85,22 +88,86 @@
           }
         }
 
-        @if (b.debts.length === 0) {
-          <p class="empty">Everyone is settled up.</p>
-        } @else {
-          <ul class="shares debts">
-            @for (d of shown(sortedDebts(), 'debts'); track debtKey(d)) {
+        @if (recentItems().length > 0) {
+          <h3>Recent activity</h3>
+          <ul class="shares">
+            @for (item of shown(recentItems(), 'recent'); track item.id) {
               <li>
-                <span><strong>{{ memberName(d.from) }}</strong> owes <strong>{{ memberName(d.to) }}</strong></span>
-                <span class="debt-amount">{{ money(d.amountCents) }}</span>
+                <span>{{ item.text }} · {{ item.date | date: 'mediumDate' }}</span>
+                <span>{{ money(item.amountCents) }}</span>
+              </li>
+            }
+          </ul>
+          @if (recentItems().length > 3) {
+            <button type="button" class="link see-more" (click)="toggleList('recent')">
+              {{ isExpanded('recent') ? 'Show less' : 'See ' + (recentItems().length - 3) + ' more' }}
+            </button>
+          }
+        }
+        @if (pendingSettlements().length === 0 && recentItems().length === 0) {
+          <p class="empty">No payments yet.</p>
+        }
+      </details>
 
+      <!-- Details popup for "You owe" / "You're owed" -->
+      @if (sideOpen(); as side) {
+        <div class="sheet-backdrop" (click)="closeSide()"></div>
+        <section class="sheet" role="dialog" aria-modal="true" [attr.aria-label]="side === 'owe' ? 'You owe' : 'You are owed'">
+          <header class="sheet-head">
+            <div>
+              <p class="hero-label">{{ side === 'owe' ? 'You owe' : "You're owed" }}</p>
+              <p class="sheet-total" [class.owe]="side === 'owe'" [class.owed]="side === 'owed'">{{ money(side === 'owe' ? iOweTotal() : owedToMeTotal()) }}</p>
+            </div>
+            <button type="button" class="quiet small sheet-close" (click)="closeSide()">Close</button>
+          </header>
+          @if (actionError()) {
+            <p class="form-error" role="alert">{{ actionError() }}</p>
+          }
+          @if (side === 'owe') {
+          @if (iOwe().length === 0) {
+            <p class="empty">You don't owe anyone here. Nice!</p>
+          } @else {
+            <ul class="shares debts">
+              @for (d of iOwe(); track debtKey(d)) {
+                <li>
+                  <ng-container *ngTemplateOutlet="who; context: { $implicit: d.to }" />
+                  <span class="debt-amount owe">{{ money(d.amountCents) }}</span>
+                  <ng-container *ngTemplateOutlet="actions; context: { $implicit: d }" />
+                </li>
+              }
+            </ul>
+          }
+          } @else {
+          @if (owedToMe().length === 0) {
+            <p class="empty">Nobody owes you right now.</p>
+          } @else {
+            <ul class="shares debts">
+              @for (d of owedToMe(); track debtKey(d)) {
+                <li>
+                  <ng-container *ngTemplateOutlet="who; context: { $implicit: d.from }" />
+                  <span class="debt-amount owed">{{ money(d.amountCents) }}</span>
+                  <ng-container *ngTemplateOutlet="actions; context: { $implicit: d }" />
+                </li>
+              }
+            </ul>
+          }
+          }
+        </section>
+      }
+
+        <!-- The other person's name: links to their profile (QR codes, links) once they joined -->
+        <ng-template #who let-memberId>
+          @if (userIdOf(memberId); as uid) {
+            <a class="person-link" [routerLink]="['/people', uid]" [queryParams]="{ from: partyId }">{{ memberName(memberId) }}</a>
+          } @else {
+            <strong>{{ memberName(memberId) }}</strong>
+          }
+        </ng-template>
+
+        <!-- Settle buttons and their boxes, shared by both lists -->
+        <ng-template #actions let-d>
                 @if (canSettle(d)) {
                   <div class="pay">
-                    @if (sideOf(d) !== 'owed' && userIdOf(d.to); as uid) {
-                      <a class="button quiet small" [routerLink]="['/people', uid]" [queryParams]="{ from: partyId }">
-                        How to pay {{ firstName(d.to) }}
-                      </a>
-                    }
                     <button type="button" class="solid small" (click)="settleAll(d)" [disabled]="busy()">{{ settleText(d).all }}</button>
                     <button type="button" class="quiet small" (click)="toggleAmount(d)" [attr.aria-expanded]="amountDebt() === debtKey(d)">
                       {{ settleText(d).amount }}
@@ -143,36 +210,7 @@
                     </div>
                   }
                 }
-              </li>
-            }
-          </ul>
-        }
-        @if (sortedDebts().length > 3) {
-          <button type="button" class="link see-more" (click)="toggleList('debts')">
-            {{ isExpanded('debts') ? 'Show less' : 'See ' + (sortedDebts().length - 3) + ' more' }}
-          </button>
-        }
-        <p class="muted">
-          {{ money(b.paidCents) }} paid back · {{ money(b.outstandingCents) }} still outstanding
-        </p>
-
-        @if (recentItems().length > 0) {
-          <h3>Recent payments</h3>
-          <ul class="shares">
-            @for (item of shown(recentItems(), 'recent'); track item.id) {
-              <li>
-                <span>{{ item.text }} · {{ item.date | date: 'mediumDate' }}</span>
-                <span>{{ money(item.amountCents) }}</span>
-              </li>
-            }
-          </ul>
-          @if (recentItems().length > 3) {
-            <button type="button" class="link see-more" (click)="toggleList('recent')">
-              {{ isExpanded('recent') ? 'Show less' : 'See ' + (recentItems().length - 3) + ' more' }}
-            </button>
-          }
-        }
-      </details>
+        </ng-template>
     }
 
     <!-- ---------- Receipts ---------- -->

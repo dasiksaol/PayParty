@@ -1469,3 +1469,323 @@ a.button.small {
   padding: 0.35rem 0.8rem;
   font-size: 0.8rem;
 }
+
+/* Balance hero split into "You owe" (amber) and "You're owed" (lime) (Dec 19) */
+.hero {
+  background: transparent;
+  color: var(--text);
+  padding: 0;
+}
+.hero-blocks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.hero-block {
+  padding: 1rem 1.1rem;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  min-width: 0;
+}
+.hero-block.owe {
+  --accent: var(--warn);
+}
+.hero-block.owed {
+  --accent: var(--lime);
+}
+.hero-block .hero-label {
+  color: var(--muted);
+  opacity: 1;
+}
+.hero-block .hero-amount {
+  color: var(--accent);
+  font-size: clamp(1.6rem, 7vw, 2.4rem);
+}
+.hero-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  font-size: 0.88rem;
+}
+.hero-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  border-top: 1px solid var(--border);
+}
+.hero-list li span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hero-list li.hero-none {
+  color: var(--muted);
+  border-top: 0;
+}
+.hero .hero-button {
+  background: var(--lime);
+  color: #000;
+}
+.hero .hero-button:hover {
+  background: #d6ff57;
+}
+.side-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.side-title::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lime);
+}
+.side-title.owe::before {
+  background: var(--warn);
+}
+.debts .debt-amount.owe {
+  color: var(--warn);
+}
+.debts .debt-amount.owed {
+  color: var(--lime);
+}
+a.person-link {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+}
+a.person-link:hover {
+  text-decoration-color: var(--lime);
+}
+
+/* Overview blocks open a details popup; Payments fold (Dec 19) */
+.hero .hero-blocks button.hero-block.hero-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.15rem;
+  width: 100%;
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  color: var(--text);
+  font: 400 1rem var(--body);
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  box-shadow: none;
+}
+.hero .hero-blocks button.hero-block.hero-block:hover {
+  background: var(--surface-2);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.hero-block .hero-label,
+.hero-block .hero-amount,
+.hero-more {
+  display: block;
+}
+.hero-more {
+  margin-top: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.hero-block:hover .hero-more {
+  color: var(--accent);
+}
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.7);
+}
+.sheet {
+  position: fixed;
+  z-index: 41;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, calc(100vw - 2rem));
+  max-height: calc(100vh - 3rem);
+  overflow-y: auto;
+  padding: 1.2rem 1.3rem 1.4rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+.sheet-head .hero-label {
+  color: var(--muted);
+  opacity: 1;
+}
+.sheet-total {
+  margin: 0.1rem 0 0;
+  font-family: var(--display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--lime);
+}
+.sheet-total.owe {
+  color: var(--warn);
+}
+button.sheet-close {
+  margin-top: 0;
+}
+@media (max-width: 560px) {
+  /* On phones the popup slides up from the bottom */
+  .sheet {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    transform: none;
+    width: 100%;
+    max-height: 85vh;
+    border-radius: 20px 20px 0 0;
+  }
+}
+
+/* ---------- Liquid glass + stronger contrast (Dec 19) ----------
+   Three clear steps: page (near black) < glass cards < raised controls.
+   Inputs go darker than the card so they read as "wells". */
+:root {
+  --bg: #040404;
+  --surface: rgba(255, 255, 255, 0.065);
+  --surface-2: rgba(255, 255, 255, 0.12);
+  --surface-3: rgba(255, 255, 255, 0.18);
+  --border: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --muted: #a9a9a1;
+  --glass-blur: blur(18px) saturate(150%);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+/* Soft color behind the glass, so the blur has something to show */
+body {
+  background:
+    radial-gradient(900px 560px at 12% -8%, rgba(200, 245, 60, 0.2), transparent 60%),
+    radial-gradient(700px 520px at 105% 35%, rgba(255, 181, 71, 0.12), transparent 60%),
+    radial-gradient(800px 640px at 25% 105%, rgba(90, 140, 255, 0.14), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+.card,
+.panel,
+.balances,
+.section-fold,
+.members-chip,
+.auth-page,
+.hero .hero-blocks button.hero-block.hero-block {
+  background: var(--surface);
+  border-color: var(--border);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge);
+}
+.hero .hero-blocks button.hero-block.hero-block {
+  border-top: 3px solid var(--accent);
+}
+.hero .hero-blocks button.hero-block.hero-block:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+.topbar {
+  background: rgba(8, 8, 8, 0.55);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-bottom-color: var(--border);
+}
+/* Raised controls: clearly lighter than the card they sit on */
+button:not([type='submit']):not(.solid):not(.link),
+a.button.quiet,
+.button.secondary {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+button:not([type='submit']):not(.solid):not(.link):hover,
+a.button.quiet:hover,
+.button.secondary:hover {
+  background: var(--surface-3);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+button[type='submit'],
+button.solid,
+.button:not(.quiet):not(.secondary) {
+  box-shadow: 0 0 0 1px rgba(200, 245, 60, 0.4), 0 6px 20px rgba(200, 245, 60, 0.18);
+}
+/* Inputs: dark wells inside the glass */
+input,
+select,
+textarea {
+  background: rgba(0, 0, 0, 0.45);
+  border-color: var(--border-strong);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--lime);
+}
+input[readonly] {
+  background: rgba(0, 0, 0, 0.25);
+}
+option {
+  background: #111;
+  color: var(--text);
+}
+/* Rows and lines inside cards */
+.shares li,
+.rows li,
+.hero-list li,
+.settings-row {
+  border-color: var(--border);
+}
+.tag {
+  background: var(--surface-2);
+}
+.qr-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+/* Popups: more solid glass so text stays easy to read */
+.sheet {
+  background: rgba(22, 22, 22, 0.78);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+  border-color: var(--border-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 24px 70px rgba(0, 0, 0, 0.7);
+}
+.sheet-backdrop {
+  background: rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.settle-box {
+  background: rgba(0, 0, 0, 0.3);
+  border-color: var(--border);
+}
+.qr-card .qr-actions {
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.qr-card button.small {
+  padding: 0.3rem 0.65rem;
+}
