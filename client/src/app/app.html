@@ -12,4 +12,11 @@
   </div>
 </header>
 
+@if (updates.available()) {
+  <div class="update-banner" role="status">
+    <span>A new version of PayParty is ready.</span>
+    <button type="button" class="solid" (click)="reload()">Refresh</button>
+  </div>
+}
+
 <router-outlet />

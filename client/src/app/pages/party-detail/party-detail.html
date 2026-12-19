@@ -137,10 +137,13 @@
                 <span class="debt-amount">{{ money(d.amountCents) }}</span>
 
                 @if (canSettle(d)) {
+                  @if (sideOf(d) === 'owed') {
+                    <p class="muted settle-hint">Did {{ memberName(d.from) }} pay you? Record it here.</p>
+                  }
                   <div class="pay">
-                    <button type="button" class="solid" (click)="settleAll(d)" [disabled]="busy()">{{ settleLabel(d) }}</button>
+                    <button type="button" class="solid" (click)="settleAll(d)" [disabled]="busy()">{{ settleText(d).all }}</button>
                     <button type="button" (click)="toggleAmount(d)" [attr.aria-expanded]="amountDebt() === debtKey(d)">
-                      Pay an amount
+                      {{ settleText(d).amount }}
                     </button>
                     <button type="button" (click)="togglePicker(d)" [attr.aria-expanded]="pickingDebt() === debtKey(d)">
                       Pick receipts
@@ -153,7 +156,7 @@
                       <div class="link-row">
                         <input [id]="'amount-' + debtKey(d)" type="text" inputmode="decimal" placeholder="20.00"
                           [value]="amountText()" (input)="amountText.set($any($event.target).value)" />
-                        <button type="submit" [disabled]="busy()">{{ confirms(d) ? 'Record' : 'I sent this' }}</button>
+                        <button type="submit" [disabled]="busy()">{{ settleText(d).submit }}</button>
                       </div>
                       @if (amountError()) { <p class="field-error" role="alert">{{ amountError() }}</p> }
                       <p class="muted">Goes toward the oldest receipts first.@if (!confirms(d)) { {{ memberName(d.to) }} confirms when it arrives. }</p>
@@ -174,7 +177,7 @@
                       }
                       @if (openDebtsFor(d).length > 0) {
                         <button type="button" class="solid" (click)="settlePicked(d)" [disabled]="busy() || picked().size === 0">
-                          {{ confirms(d) ? 'Mark paid' : 'Mark sent' }}@if (picked().size > 0) { · {{ money(pickedTotal(d)) }} }
+                          {{ settleText(d).pick }}@if (picked().size > 0) { · {{ money(pickedTotal(d)) }} }
                         </button>
                       }
                     </div>

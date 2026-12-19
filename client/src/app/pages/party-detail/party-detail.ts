@@ -378,8 +378,24 @@ export class PartyDetail implements OnInit {
     return this.isManager() || d.to === this.myMemberId();
   }
 
-  settleLabel(d: Debt): string {
-    return this.confirms(d) ? 'Mark all paid' : 'I paid it all';
+  // How I relate to this debt: I'm owed the money, I owe it, or I'm a mod/owner helping out
+  sideOf(d: Debt): 'owed' | 'owes' | 'manager' {
+    const me = this.myMemberId();
+    if (d.to === me) return 'owed';
+    if (d.from === me) return 'owes';
+    return 'manager';
+  }
+
+  // Button words depend on which side I'm on
+  settleText(d: Debt): { all: string; amount: string; submit: string; pick: string } {
+    switch (this.sideOf(d)) {
+      case 'owed':
+        return { all: 'Got it all', amount: 'Got part of it', submit: 'Record', pick: 'Mark paid' };
+      case 'owes':
+        return { all: 'I paid it all', amount: 'Pay an amount', submit: 'I sent this', pick: 'Mark sent' };
+      default:
+        return { all: 'Mark all paid', amount: 'Record a payment', submit: 'Record', pick: 'Mark paid' };
+    }
   }
 
   // Receipts where "from" still owes "to"
@@ -486,9 +502,13 @@ export class PartyDetail implements OnInit {
   }
 
   settleAll(d: Debt): void {
-    const who = `${this.memberName(d.from)} → ${this.memberName(d.to)}`;
-    const what = this.confirms(d) ? 'Mark everything as paid' : 'Mark everything you owe as sent';
-    if (!confirm(`${what} (${who}, ${this.money(d.amountCents)})?`)) return;
+    const amount = this.money(d.amountCents);
+    const question = {
+      owed: `Did ${this.memberName(d.from)} pay you the full ${amount}?`,
+      owes: `Mark the full ${amount} to ${this.memberName(d.to)} as sent? They'll confirm it.`,
+      manager: `Mark ${this.memberName(d.from)}'s full ${amount} to ${this.memberName(d.to)} as paid?`,
+    }[this.sideOf(d)];
+    if (!confirm(question)) return;
     this.settle(d, undefined);
   }
 

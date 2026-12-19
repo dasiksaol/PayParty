@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -43,6 +43,9 @@ function todayInput(): string {
   return local.toISOString().slice(0, 10);
 }
 
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { focusFirstInvalid, invalidMessage } from '../../core/form-errors';
+
 @Component({
   selector: 'app-receipt-editor',
   imports: [ReactiveFormsModule, RouterLink],
@@ -50,6 +53,8 @@ function todayInput(): string {
   styleUrl: './receipt-editor.css',
 })
 export class ReceiptEditor implements OnInit {
+  private host = inject(ElementRef<HTMLElement>);
+  submitHint = signal<string | null>(null); // "fix the field above" next to the button
   private fb = inject(FormBuilder);
   private partyService = inject(PartyService);
   private receiptService = inject(ReceiptService);
@@ -264,10 +269,19 @@ export class ReceiptEditor implements OnInit {
     };
   }
 
+  constructor() {
+    // Hide the hint as soon as everything is fixed
+    this.form.statusChanges.pipe(takeUntilDestroyed()).subscribe((status) => {
+      if (status === 'VALID') this.submitHint.set(null);
+    });
+  }
+
   submit(): void {
     this.serverError.set(null);
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      this.form.markAllAsTouched(); // show every field's error
+      this.submitHint.set(invalidMessage(this.form));
+      focusFirstInvalid(this.host.nativeElement); // jump to the first problem
       return;
     }
     const problem = this.preview().message;

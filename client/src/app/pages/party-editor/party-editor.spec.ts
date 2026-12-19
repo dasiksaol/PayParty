@@ -23,4 +23,14 @@ describe('PartyEditor', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('shows a hint next to the button when the form is incomplete', async () => {
+    const fixture = TestBed.createComponent(PartyEditor);
+    await fixture.whenStable();
+    fixture.componentInstance.form.controls.name.setValue('');
+    fixture.componentInstance.submit();
+    fixture.detectChanges();
+    const hint = (fixture.nativeElement as HTMLElement).querySelector('.submit-hint');
+    expect(hint?.textContent).toContain('highlighted field');
+  });
 });

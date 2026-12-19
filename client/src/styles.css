@@ -821,3 +821,35 @@ label.pick {
 .shares li.mine button {
   border-color: rgba(200, 245, 60, 0.35);
 }
+
+/* "Fix the highlighted field first" next to the submit button */
+.submit-hint {
+  margin-top: 1rem;
+  padding: 0.55rem 0.8rem;
+  background: var(--danger-dim);
+  border: 1px solid rgba(255, 92, 92, 0.3);
+  border-radius: var(--radius-sm);
+}
+.settle-hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* "New version ready" bar under the top bar */
+.update-banner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 1rem;
+  background: var(--lime-dim);
+  border-bottom: 1px solid rgba(200, 245, 60, 0.35);
+  color: var(--lime);
+  font-size: 0.9rem;
+}
+.update-banner button {
+  margin: 0;
+  padding: 0.3rem 0.9rem;
+  font-size: 0.72rem;
+}

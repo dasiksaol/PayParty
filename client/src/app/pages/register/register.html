@@ -45,6 +45,9 @@
       <p class="form-error" role="alert">{{ serverError() }}</p>
     }
 
+    @if (submitHint()) {
+      <p class="form-error submit-hint" role="alert">{{ submitHint() }}</p>
+    }
     <button type="submit" [disabled]="loading()">
       {{ loading() ? 'Creating Account…' : 'Create Account' }}
     </button>

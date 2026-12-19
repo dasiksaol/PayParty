@@ -1,10 +1,13 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Member, PartyService } from '../../core/party.service';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/error-message';
+
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { focusFirstInvalid, invalidMessage } from '../../core/form-errors';
 
 @Component({
   selector: 'app-party-editor',
@@ -13,6 +16,8 @@ import { errorMessage } from '../../core/error-message';
   styleUrl: './party-editor.css',
 })
 export class PartyEditor implements OnInit {
+  private host = inject(ElementRef<HTMLElement>);
+  submitHint = signal<string | null>(null); // "fix the field above" next to the button
   private fb = inject(FormBuilder);
   private partyService = inject(PartyService);
   private route = inject(ActivatedRoute);
@@ -79,9 +84,18 @@ export class PartyEditor implements OnInit {
     this.members.removeAt(index);
   }
 
+  constructor() {
+    // Hide the hint as soon as everything is fixed
+    this.form.statusChanges.pipe(takeUntilDestroyed()).subscribe((status) => {
+      if (status === 'VALID') this.submitHint.set(null);
+    });
+  }
+
   submit(): void {
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      this.form.markAllAsTouched(); // show every field's error
+      this.submitHint.set(invalidMessage(this.form));
+      focusFirstInvalid(this.host.nativeElement); // jump to the first problem
       return;
     }
     this.saving.set(true);

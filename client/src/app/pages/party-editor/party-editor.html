@@ -64,6 +64,9 @@
         <p class="form-error" role="alert">{{ serverError() }}</p>
       }
 
+      @if (submitHint()) {
+        <p class="form-error submit-hint" role="alert">{{ submitHint() }}</p>
+      }
       <button type="submit" [disabled]="saving()">
         {{ saving() ? 'Saving…' : (partyId ? 'Save changes' : 'Create party') }}
       </button>

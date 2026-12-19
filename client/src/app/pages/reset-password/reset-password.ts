@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -11,6 +11,9 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   return password === confirm ? null : { mismatch: true };
 }
 
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { focusFirstInvalid, invalidMessage } from '../../core/form-errors';
+
 @Component({
   selector: 'app-reset-password',
   imports: [ReactiveFormsModule, RouterLink],
@@ -18,6 +21,8 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   styleUrl: './reset-password.css',
 })
 export class ResetPassword {
+  private host = inject(ElementRef<HTMLElement>);
+  submitHint = signal<string | null>(null); // "fix the field above" next to the button
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
   private router = inject(Router);
@@ -38,9 +43,18 @@ export class ResetPassword {
     { validators: passwordsMatch },
   );
 
+  constructor() {
+    // Hide the hint as soon as everything is fixed
+    this.form.statusChanges.pipe(takeUntilDestroyed()).subscribe((status) => {
+      if (status === 'VALID') this.submitHint.set(null);
+    });
+  }
+
   submit(): void {
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      this.form.markAllAsTouched(); // show every field's error
+      this.submitHint.set(invalidMessage(this.form));
+      focusFirstInvalid(this.host.nativeElement); // jump to the first problem
       return;
     }
     this.loading.set(true);
