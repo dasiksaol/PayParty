@@ -5,6 +5,7 @@ const { computeShares } = require("../utils/split");
 const { syncRequests, assertUnlocked } = require("../utils/payments");
 const PaymentRequest = require("../models/PaymentRequest");
 const { loadParty, same } = require('../utils/access');
+const { logActivity, money } = require('../utils/activity');
 
 // Owner, mods, or whoever added the receipt can change it
 function assertCanEdit(access, receipt, user) {
@@ -124,6 +125,7 @@ exports.createReceipt = async (req, res) => {
     createdBy: req.user._id,
   });
   await syncRequests(receipt); // one payment request per person who owes
+  await logActivity(party, req.user, `added receipt "${receipt.title}" (${money(receipt.totalCents)})`);
   res.status(201).json(receipt);
 };
 
@@ -142,6 +144,7 @@ exports.updateReceipt = async (req, res) => {
   Object.assign(receipt, buildReceipt(party, req.body));
   await receipt.save();
   await syncRequests(receipt); // shares may have changed
+  await logActivity(party, req.user, `edited receipt "${receipt.title}" (${money(receipt.totalCents)})`);
   res.json(receipt);
 };
 
@@ -159,5 +162,6 @@ exports.deleteReceipt = async (req, res) => {
 
   await receipt.deleteOne();
   await PaymentRequest.deleteMany({ receipt: receipt._id });
+  await logActivity(party, req.user, `deleted receipt "${receipt.title}" (${money(receipt.totalCents)})`);
   res.status(204).end();
 };

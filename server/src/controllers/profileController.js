@@ -36,10 +36,10 @@ function publicView(user) {
 
 // What I see about myself
 function profileView(user) {
-  return { ...publicView(user), email: user.email };
+  return { ...publicView(user), email: user.email, hasPassword: !!user.passwordHash };
 }
 
-const loadMe = (req) => User.findById(req.user._id).select(WITH_QRS);
+const loadMe = (req) => User.findById(req.user._id).select(`${WITH_QRS} +passwordHash`);
 
 // GET /api/v1/profile
 exports.getProfile = async (req, res) => {
@@ -102,8 +102,11 @@ exports.changePassword = async (req, res) => {
     throw new AppError('New password must be at least 8 characters', 400);
   }
   const user = await User.findById(req.user._id).select('+passwordHash');
-  const ok = await bcrypt.compare(String(currentPassword ?? ''), user.passwordHash);
-  if (!ok) throw new AppError('Your current password is not right', 400);
+  // Google-only accounts have no password yet: they can set one without a current password
+  if (user.passwordHash) {
+    const ok = await bcrypt.compare(String(currentPassword ?? ''), user.passwordHash);
+    if (!ok) throw new AppError('Your current password is not right', 400);
+  }
 
   user.passwordHash = await bcrypt.hash(newPassword, 10);
   user.passwordChangedAt = new Date(Date.now() - 1000); // the new token below stays valid

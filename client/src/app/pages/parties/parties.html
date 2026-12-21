@@ -39,13 +39,40 @@
       <p>{{ error() }}</p>
       <button type="button" (click)="load()">Try again</button>
     </div>
-  } @else if (parties().length === 0) {
-    <p class="empty">You have no parties yet. Create one, or ask a friend for an invite link.</p>
   } @else {
-    <ul class="party-list">
-      @for (party of parties(); track party._id) {
-        <li><app-party-card [party]="party" (deleteClicked)="remove(party)" /></li>
-      }
-    </ul>
+    @if (activeParties().length === 0) {
+      <p class="empty">
+        @if (archivedParties().length) { No active parties. Your archived ones are below. }
+        @else { You have no parties yet. Create one, or ask a friend for an invite link. }
+      </p>
+    } @else {
+      <ul class="party-list">
+        @for (party of activeParties(); track party._id) {
+          <li><app-party-card [party]="party" (deleteClicked)="remove(party)" /></li>
+        }
+      </ul>
+    }
+
+    @if (archivedParties().length > 0) {
+      <details class="fold section-fold archived-list" [open]="showArchived()" (toggle)="showArchived.set($any($event.target).open)">
+        <summary>
+          <h2>Archived</h2>
+          <span class="fold-hint">{{ archivedParties().length }}</span>
+        </summary>
+        <ul class="rows">
+          @for (party of archivedParties(); track party._id) {
+            <li>
+              <span class="row-main">
+                <a [routerLink]="['/parties', party._id]">{{ party.name }}</a>
+                <span class="row-sub">{{ party.members.length }} members · read-only</span>
+              </span>
+              @if (party.myRole === 'owner') {
+                <button type="button" class="quiet small" (click)="restore(party)">Restore</button>
+              }
+            </li>
+          }
+        </ul>
+      </details>
+    }
   }
 </main>

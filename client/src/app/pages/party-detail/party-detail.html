@@ -1,4 +1,4 @@
-<main class="page">
+<main class="page" [class.archived]="!!party()?.archivedAt">
   <a routerLink="/parties">← Back to parties</a>
 
   @if (loading()) {
@@ -11,10 +11,21 @@
   } @else if (party(); as p) {
     <header class="party-head">
       <h1>{{ p.name }}</h1>
-      @if (isOwner()) {
-        <a class="quiet-link" [routerLink]="['/parties', p._id, 'edit']">Edit</a>
-      }
+      <span class="head-links">
+        <a class="quiet-link" [routerLink]="['/parties', p._id, 'activity']">Activity</a>
+        @if (isOwner() && !p.archivedAt) {
+          <a class="quiet-link" [routerLink]="['/parties', p._id, 'edit']">Edit</a>
+        }
+      </span>
     </header>
+    @if (p.archivedAt) {
+      <div class="archived-banner" role="status">
+        <span>Archived on {{ p.archivedAt | date: 'mediumDate' }}. It's read-only until it's restored.</span>
+        @if (isOwner()) {
+          <button type="button" class="solid small" (click)="restoreParty()" [disabled]="busy()">Restore</button>
+        }
+      </div>
+    }
     <a class="members-chip" [routerLink]="['/parties', p._id, 'members']">
       <span class="avatar-stack" aria-hidden="true">
         @for (m of p.members.slice(0, 4); track m._id) { <span class="avatar small">{{ initial(m.name) }}</span> }
@@ -30,14 +41,14 @@
           <span class="hero-label">You owe</span>
           <span class="hero-amount">{{ money(iOweTotal()) }}</span>
           <span class="hero-more">
-            @if (iOwe().length) { {{ peopleText(iOwe().length) }} · Details › } @else { All clear }
+            @if (iOwe().length) { {{ peopleText(iOwe().length) }} · Details › } @else if (myEvens().length) { Even with {{ peopleText(myEvens().length) }} · Details › } @else { All clear }
           </span>
         </button>
         <button type="button" class="hero-block owed" (click)="openSide('owed')" aria-haspopup="dialog">
           <span class="hero-label">You're owed</span>
           <span class="hero-amount">{{ money(owedToMeTotal()) }}</span>
           <span class="hero-more">
-            @if (owedToMe().length) { {{ peopleText(owedToMe().length) }} · Details › } @else { Nobody owes you }
+            @if (owedToMe().length) { {{ peopleText(owedToMe().length) }} · Details › } @else if (myEvens().length) { Even with {{ peopleText(myEvens().length) }} · Details › } @else { Nobody owes you }
           </span>
         </button>
       </div>
@@ -151,6 +162,21 @@
               }
             </ul>
           }
+          }
+          @if (myEvens().length > 0) {
+            <h3 class="side-title even">Even with</h3>
+            <ul class="shares debts">
+              @for (e of myEvens(); track e.other) {
+                <li>
+                  <ng-container *ngTemplateOutlet="who; context: { $implicit: e.other }" />
+                  <span class="debt-amount even">{{ money(e.amountCents) }} each way</span>
+                  <div class="pay">
+                    <button type="button" class="solid small" (click)="callItEven(e)" [disabled]="busy()">Call it even</button>
+                  </div>
+                </li>
+              }
+            </ul>
+            <p class="muted">You owe each other the same amount, so no money needs to move.</p>
           }
         </section>
       }

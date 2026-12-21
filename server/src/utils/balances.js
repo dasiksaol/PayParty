@@ -27,6 +27,7 @@ function computeBalances(requests, memberOrder) {
 
   // Net each pair once: if A owes B $10 and B owes A $4, show "A owes B $6"
   const debts = [];
+  const evens = []; // pairs who owe each other the exact same amount
   for (let i = 0; i < memberOrder.length; i++) {
     for (let j = i + 1; j < memberOrder.length; j++) {
       const a = memberOrder[i];
@@ -34,6 +35,9 @@ function computeBalances(requests, memberOrder) {
       const net = (owed.get(key(a, b)) || 0) - (owed.get(key(b, a)) || 0);
       if (net > 0) debts.push({ from: a, to: b, amountCents: net });
       if (net < 0) debts.push({ from: b, to: a, amountCents: -net });
+      if (net === 0 && (owed.get(key(a, b)) || 0) > 0) {
+        evens.push({ a, b, amountCents: owed.get(key(a, b)) }); // each way
+      }
     }
   }
   debts.sort((x, y) => y.amountCents - x.amountCents); // biggest first
@@ -45,7 +49,7 @@ function computeBalances(requests, memberOrder) {
     return { memberId: id, owesCents, owedCents, netCents: owedCents - owesCents };
   });
 
-  return { debts, members, paidCents, outstandingCents };
+  return { debts, evens, members, paidCents, outstandingCents };
 }
 
 module.exports = { computeBalances };

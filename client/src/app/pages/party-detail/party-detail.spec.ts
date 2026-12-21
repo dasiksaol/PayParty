@@ -43,12 +43,14 @@ describe('PartyDetail', () => {
         { from: 'm3', to: 'm1', amountCents: 900 },
         { from: 'm2', to: 'm3', amountCents: 3000 },
       ],
+      evens: [{ a: 'm1', b: 'm3', amountCents: 500 }, { a: 'm2', b: 'm3', amountCents: 100 }],
       members: [], settlements: [], recentPayments: [], paidCents: 0, outstandingCents: 5300,
     } as any);
     expect(page.iOwe().map((d) => d.to)).toEqual(['m2']);
     expect(page.owedToMe().map((d) => d.from)).toEqual(['m3']);
     expect(page.iOweTotal()).toBe(1400);
     expect(page.owedToMeTotal()).toBe(900);
+    expect(page.myEvens()).toEqual([{ other: 'm3', amountCents: 500 }]);
 
     page.openSide('owe');
     expect(page.sideOpen()).toBe('owe');

@@ -3,6 +3,7 @@ const Party = require('../models/Party');
 const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const { loadParty, partyView, same } = require('../utils/access');
+const { logActivity } = require('../utils/activity');
 
 const LINK_DAYS = 7;
 
@@ -40,6 +41,7 @@ exports.acceptInvite = async (req, res) => {
     party.joinRequests = party.joinRequests.filter((r) => !same(r.user, req.user._id));
 
     await party.save();
+    await logActivity(party, req.user, 'joined the party');
     res.json({ partyId: party._id, partyName: party.name });
 };
 
@@ -154,6 +156,7 @@ exports.approveRequest = async (req, res) => {
     }
 
     await party.save();
+    await logActivity(party, req.user, `let ${user.name} join`);
     res.json(partyView(party, req.user));
 };
 

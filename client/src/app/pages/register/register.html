@@ -53,5 +53,7 @@
     </button>
   </form>
 
+  <app-google-button (signedIn)="router.navigateByUrl(returnUrl)" />
+
   <p>Already have an account? <a routerLink="/login" [queryParams]="{ returnUrl: returnUrl }">Log in</a></p>
 </main>

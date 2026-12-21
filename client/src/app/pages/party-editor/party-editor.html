@@ -63,6 +63,23 @@
         <button type="button" (click)="addMember()">+ Add member</button>
       </fieldset>
 
+      <fieldset class="choice-set">
+        <legend>Receipt items</legend>
+        <p class="muted">When someone adds an item to a receipt, who is it split between at first?</p>
+        <div class="segmented" role="radiogroup" aria-label="New items start with">
+          <label [class.on]="form.controls.itemDefault.value === 'everyone'">
+            <input type="radio" formControlName="itemDefault" value="everyone" /> Everyone
+          </label>
+          <label [class.on]="form.controls.itemDefault.value === 'none'">
+            <input type="radio" formControlName="itemDefault" value="none" /> Clear
+          </label>
+        </div>
+        <p class="muted">
+          @if (form.controls.itemDefault.value === 'none') { New items start with no boxes ticked. Good when people order their own things. }
+          @else { Good for shared meals: untick anyone who didn't have it. }
+        </p>
+      </fieldset>
+
       @if (serverError()) {
         <p class="form-error" role="alert">{{ serverError() }}</p>
       }
@@ -74,5 +91,13 @@
         {{ saving() ? 'Saving…' : (partyId ? 'Save changes' : 'Create party') }}
       </button>
     </form>
+
+    @if (partyId) {
+      <section class="panel archive-panel">
+        <h2>Archive party</h2>
+        <p class="muted">Done with this party? Archiving hides it under "Archived" and makes it read-only. Nothing is deleted, and you can restore it any time.</p>
+        <button type="button" class="quiet" (click)="archive()" [disabled]="saving()">Archive party</button>
+      </section>
+    }
   }
 </main>

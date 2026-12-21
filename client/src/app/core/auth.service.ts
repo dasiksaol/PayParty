@@ -37,6 +37,18 @@ export class AuthService {
         .pipe(tap((res) => this.saveSession(res)));
     }
 
+    // Public login settings (is Google sign-in turned on?)
+    config(): Observable<{ googleClientId: string | null }> {
+        return this.http.get<{ googleClientId: string | null }>(`${this.url}/config`);
+    }
+
+    // "Sign in with Google": send Google's token, get our own login back
+    googleLogin(credential: string): Observable<AuthResponse> {
+        return this.http
+        .post<AuthResponse>(`${this.url}/google`, { credential })
+        .pipe(tap((res) => this.saveSession(res)));
+    }
+
     // Always answers with the same message, whether or not the email has an account
     forgotPassword(email: string): Observable<{ message: string }> {
         return this.http.post<{ message: string }>(`${this.url}/forgot-password`, { email });

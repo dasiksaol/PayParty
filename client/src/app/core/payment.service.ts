@@ -32,6 +32,7 @@ export interface Settlement {
 
 export interface Balances {
   debts: { from: string; to: string; amountCents: number }[]; // "from owes to"
+  evens?: { a: string; b: string; amountCents: number }[]; // owe each other the same amount (each way)
   members: { memberId: string; owesCents: number; owedCents: number; netCents: number }[];
   paidCents: number;
   outstandingCents: number;
@@ -77,7 +78,7 @@ export class PaymentService {
   // Pay off what "from" owes "to" in one go: everything, or only the picked receipts
   settle(
     partyId: string,
-    body: { from: string; to: string; receiptIds?: string[]; amountCents?: number },
+    body: { from: string; to: string; receiptIds?: string[]; amountCents?: number; even?: boolean },
   ): Observable<SettleResult> {
     return this.http.post<SettleResult>(
       `${this.url(partyId)}/settle`,

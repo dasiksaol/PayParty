@@ -74,3 +74,28 @@ test('profile needs a login (401)', async () => {
   const res = await request(app).get('/api/v1/profile');
   expect(res.status).toBe(401);
 });
+
+describe('activity log', () => {
+  const { nameOf, money } = require('../src/utils/activity');
+  test('money and names read nicely', () => {
+    expect(money(4500)).toBe('$45.00');
+    const party = { members: [{ _id: 'm1', name: 'Sean' }] };
+    expect(nameOf(party, 'm1')).toBe('Sean');
+    expect(nameOf(party, 'gone')).toBe('someone');
+  });
+  test('entries delete themselves after about 6 months', () => {
+    const Activity = require('../src/models/Activity');
+    const ttl = Activity.schema.indexes().find(([, opts]) => opts.expireAfterSeconds);
+    expect(ttl[1].expireAfterSeconds).toBeGreaterThan(60 * 60 * 24 * 150);
+  });
+});
+
+describe('auth config', () => {
+  test('tells the login page whether Google sign-in is on', async () => {
+    const request = require('supertest');
+    const app = require('../src/app');
+    const res = await request(app).get('/api/v1/auth/config');
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveProperty('googleClientId');
+  });
+});

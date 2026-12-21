@@ -79,3 +79,20 @@ describe('planAmount', () => {
     ]);
   });
 });
+
+describe('planEven', () => {
+  const { planEven } = require('../src/utils/settle');
+  const r = (id, memberId, payerId, amountCents, extra = {}) => ({ _id: String(id), memberId, payerId, amountCents, status: 'unpaid', createdAt: '2026-12-01', ...extra });
+  const even = [r(1, 'A', 'B', 1500), r(2, 'B', 'A', 1000), r(3, 'B', 'A', 800, { paidCents: 300 })];
+
+  test('either person closes both sides as paid', () => {
+    const plan = planEven({ requests: even, a: 'B', b: 'A', actor: { me: 'A' } });
+    expect(plan.map((p) => [p.request._id, p.status]).sort()).toEqual([['1', 'paid'], ['2', 'paid'], ['3', 'paid']]);
+  });
+  test('refuses when the amounts are not the same', () => {
+    expect(() => planEven({ requests: [r(1, 'A', 'B', 1500), r(2, 'B', 'A', 1000)], a: 'A', b: 'B', actor: { me: 'A' } })).toThrow(/even/);
+  });
+  test('someone else cannot do it', () => {
+    expect(() => planEven({ requests: even, a: 'A', b: 'B', actor: { me: 'C' } })).toThrow(/Only/);
+  });
+});

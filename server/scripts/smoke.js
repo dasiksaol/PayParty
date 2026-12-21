@@ -203,6 +203,27 @@ async function register(name) {
   const typed = r.body.members.map((m) => ({ _id: m._id, name: 'Typed name', email: m.email }));
   r = await call('PATCH', `/parties/${party._id}`, owner.token, { name: party.name, members: typed });
   check('owner cannot rename joined members', r.status === 200 && r.body.members.filter((m) => m.userId).every((m) => m.name !== 'Typed name'), r.body);
+  r = await call('PATCH', `/parties/${party._id}`, owner.token, { itemDefault: 'none' });
+  check('owner sets new items to start with no one', r.status === 200 && r.body.itemDefault === 'none', r.body);
+  r = await call('PATCH', `/parties/${party._id}`, owner.token, { itemDefault: 'some' });
+  check('bad item default refused (400)', r.status === 400, r.body);
+
+  // ----- Activity log + archive -----
+  r = await call('GET', `/parties/${party._id}/activity`, sean.token);
+  check('activity log shows the Pizza receipt', r.status === 200 && r.body.items.some((x) => x.text.includes('"Pizza"')), r.body);
+  r = await call('POST', `/parties/${party._id}/archive`, sean.token);
+  check('only the owner can archive (403)', r.status === 403, r.status);
+  r = await call('POST', `/parties/${party._id}/archive`, owner.token);
+  check('owner archives the party', r.status === 200 && !!r.body.archivedAt, r.body);
+  r = await call('POST', `/parties/${party._id}/receipts`, mia.token, {
+    title: 'Late snack', payerId: idOf(mia.email), totalCents: 100,
+    items: [{ name: 'Snack', amountCents: 100, memberIds: [idOf(mia.email)] }], fees: [],
+  });
+  check('archived party is read-only (409)', r.status === 409, r.status);
+  r = await call('GET', `/parties/${party._id}/receipts`, sean.token);
+  check('archived party can still be read', r.status === 200, r.status);
+  r = await call('DELETE', `/parties/${party._id}/archive`, owner.token);
+  check('owner restores the party', r.status === 200 && !r.body.archivedAt, r.body);
 
   // Clean up
   r = await call('DELETE', `/parties/${party._id}`, owner.token);

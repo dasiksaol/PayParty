@@ -23,12 +23,29 @@ export interface Party {
   inviteCode?: string; // only sent to the owner and mods
   inviteExpiresAt?: string;
   joinRequestCount?: number;
+  itemDefault?: ItemDefault; // who new receipt items start split between
+  archivedAt?: string | null; // set while the party is archived (read-only)
   createdAt: string;
   updatedAt: string;
 }
 
+export type ItemDefault = 'everyone' | 'none';
+
+export interface ActivityItem {
+  _id: string;
+  actorName: string;
+  text: string; // e.g. 'added receipt "Pizza" ($30.00)'
+  createdAt: string;
+}
+
+export interface ActivityPage {
+  items: ActivityItem[];
+  more: boolean;
+}
+
 export interface PartyInput {
   name: string;
+  itemDefault?: ItemDefault;
   members: { _id?: string; name: string; email?: string }[];
 }
 
@@ -62,6 +79,20 @@ export class PartyService {
 
   update(id: string, input: PartyInput): Observable<Party> {
     return this.http.patch<Party>(`${this.url}/${id}`, input);
+  }
+
+  archive(id: string): Observable<Party> {
+    return this.http.post<Party>(`${this.url}/${id}/archive`, {});
+  }
+
+  restore(id: string): Observable<Party> {
+    return this.http.delete<Party>(`${this.url}/${id}/archive`);
+  }
+
+  // Newest 30 lines; pass the oldest date you have to get the next 30
+  activity(id: string, before?: string): Observable<ActivityPage> {
+    const query = before ? `?before=${encodeURIComponent(before)}` : '';
+    return this.http.get<ActivityPage>(`${this.url}/${id}/activity${query}`);
   }
 
   remove(id: string): Observable<void> {

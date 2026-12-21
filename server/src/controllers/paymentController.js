@@ -3,7 +3,11 @@ const AppError = require('../utils/AppError');
 const { computeBalances } = require('../utils/balances');
 const { loadParty, same } = require('../utils/access');
 const Settlement = require('../models/Settlement');
-const { planSettle, planAmount, applyPlan } = require('../utils/settle');
+const { planSettle, planAmount, planEven, applyPlan } = require('../utils/settle');
+const Receipt = require('../models/Receipt');
+const { logActivity, nameOf, money } = require('../utils/activity');
+
+const STATUS_WORDS = { paid: 'paid', awaiting: 'sent', unpaid: 'unpaid' };
 
 // Which status changes are allowed
 const NEXT = {
@@ -49,6 +53,12 @@ exports.updatePaymentStatus = async (req, res) => {
   payment.status = status;
   payment.history.push({ status });
   await payment.save();
+  const receipt = await Receipt.findById(payment.receipt).select('title');
+  await logActivity(
+    party,
+    req.user,
+    `marked ${nameOf(party, payment.memberId)}'s ${money(payment.amountCents)} for "${receipt?.title ?? 'a receipt'}" as ${STATUS_WORDS[status]}`,
+  );
   res.json(payment);
 };
 
@@ -70,6 +80,14 @@ exports.settle = async (req, res) => {
   const meId = me ? String(me._id) : null;
   const confirms = isManager || meId === to; // the person owed (or a mod/owner)
 
+  // ----- Call it even (same amount both ways, no money moves) -----
+  if (req.body?.even === true) {
+    const plan = run(() => planEven({ requests, a: from, b: to, actor: { isManager, me: meId } }));
+    await applyPlan(plan);
+    await logActivity(party, req.user, `called it even between ${nameOf(party, from)} and ${nameOf(party, to)}`);
+    return sendState(res, party, plan.length);
+  }
+
   // ----- Custom amount -----
   if (req.body?.amountCents !== undefined) {
     if (!confirms && meId !== from) {
@@ -85,6 +103,13 @@ exports.settle = async (req, res) => {
       settlement.confirmedAt = new Date();
     }
     await settlement.save(); // pending until the person owed confirms it
+    await logActivity(
+      party,
+      req.user,
+      confirms
+        ? `recorded ${nameOf(party, from)} paying ${nameOf(party, to)} ${money(amountCents)}`
+        : `said ${nameOf(party, from)} sent ${nameOf(party, to)} ${money(amountCents)}`,
+    );
     return sendState(res, party, confirms ? plan.length : 0);
   }
 
@@ -99,6 +124,14 @@ exports.settle = async (req, res) => {
   const plan = run(() => planSettle({ requests, from, to, receiptIds, actor: { isManager, me: meId } }));
   if (plan.length === 0) throw new AppError('Nothing left to settle', 400);
   await applyPlan(plan);
+  const what = receiptIds ? `${receiptIds.length} picked receipt${receiptIds.length === 1 ? '' : 's'}` : 'everything';
+  await logActivity(
+    party,
+    req.user,
+    confirms
+      ? `settled ${what} ${nameOf(party, from)} owed ${nameOf(party, to)}`
+      : `said ${nameOf(party, from)} sent ${nameOf(party, to)} ${what} owed`,
+  );
   sendState(res, party, plan.length);
 };
 
@@ -126,6 +159,7 @@ exports.confirmSettlement = async (req, res) => {
   settlement.status = 'confirmed';
   settlement.confirmedAt = new Date();
   await settlement.save();
+  await logActivity(party, req.user, `confirmed ${money(settlement.amountCents)} from ${nameOf(party, settlement.from)} to ${nameOf(party, settlement.to)}`);
   sendState(res, party, plan.length);
 };
 
@@ -134,6 +168,7 @@ exports.rejectSettlement = async (req, res) => {
   if (!confirms) throw new AppError('Only the person who got the money, a mod or the owner can reject', 403);
   settlement.status = 'rejected';
   await settlement.save();
+  await logActivity(party, req.user, `rejected ${money(settlement.amountCents)} from ${nameOf(party, settlement.from)} (never arrived)`);
   sendState(res, party, 0);
 };
 
@@ -142,6 +177,7 @@ exports.cancelSettlement = async (req, res) => {
   const mine = same(settlement.createdBy, req.user._id) || meId === String(settlement.from);
   if (!(mine || isManager)) throw new AppError('Only the person who sent it can take it back', 403);
   await settlement.deleteOne();
+  await logActivity(party, req.user, `took back ${money(settlement.amountCents)} sent to ${nameOf(party, settlement.to)}`);
   sendState(res, party, 0);
 };
 

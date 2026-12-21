@@ -1,0 +1,35 @@
+<main class="page">
+  <a [routerLink]="['/parties', partyId]">← Back to {{ partyName() || 'party' }}</a>
+  <h1>Activity</h1>
+  <p class="muted">Who added, changed or paid what. Lines older than about 6 months are cleared automatically.</p>
+
+  @if (loading()) {
+    <p role="status">Loading activity…</p>
+  } @else if (error()) {
+    <p class="form-error" role="alert">{{ error() }}</p>
+  } @else if (items().length === 0) {
+    <p class="empty">Nothing yet. Changes show up here from now on.</p>
+  } @else {
+    @for (group of days(); track group.day) {
+      <section class="panel activity-day">
+        <h2 class="eyebrow">{{ group.items[0].createdAt | date: 'EEEE, MMM d' }}</h2>
+        <ul class="rows">
+          @for (a of group.items; track a._id) {
+            <li>
+              <span class="avatar small" aria-hidden="true">{{ initial(a.actorName) }}</span>
+              <span class="row-main">
+                <span><strong>{{ a.actorName }}</strong> {{ a.text }}</span>
+                <span class="row-sub">{{ a.createdAt | date: 'shortTime' }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (more()) {
+      <button type="button" class="quiet" (click)="load()" [disabled]="loadingMore()">
+        {{ loadingMore() ? 'Loading…' : 'Show older' }}
+      </button>
+    }
+  }
+</main>

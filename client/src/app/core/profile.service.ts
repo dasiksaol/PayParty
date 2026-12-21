@@ -26,6 +26,7 @@ export interface PublicProfile {
 // My own profile also has my email
 export interface Profile extends PublicProfile {
   email: string;
+  hasPassword?: boolean; // false for accounts made with "Sign in with Google"
 }
 
 @Injectable({ providedIn: 'root' })

@@ -1,8 +1,9 @@
-import { Component, ElementRef, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/auth.service';
+import { ProfileService } from '../../core/profile.service';
 import { errorMessage } from '../../core/error-message';
 import { focusFirstInvalid, invalidMessage } from '../../core/form-errors';
 
@@ -16,11 +17,14 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './settings.html',
 })
-export class SettingsPage {
+export class SettingsPage implements OnInit {
   private host = inject(ElementRef<HTMLElement>);
   private fb = inject(FormBuilder);
   private router = inject(Router);
   protected auth = inject(AuthService);
+  private profiles = inject(ProfileService);
+
+  hasPassword = signal(true); // Google-only accounts can set a first password
 
   showPassword = signal(false);
   saving = signal(false);
@@ -36,6 +40,20 @@ export class SettingsPage {
     },
     { validators: passwordsMatch },
   );
+
+  ngOnInit(): void {
+    this.profiles.get().subscribe({
+      next: (p) => {
+        if (p.hasPassword === false) {
+          this.hasPassword.set(false);
+          const current = this.form.controls.currentPassword;
+          current.clearValidators();
+          current.updateValueAndValidity();
+        }
+      },
+      error: () => {}, // keep the normal form
+    });
+  }
 
   changePassword(): void {
     this.notice.set(null);
@@ -53,7 +71,12 @@ export class SettingsPage {
       next: () => {
         this.saving.set(false);
         this.form.reset();
-        this.notice.set('Password changed. Other devices are logged out.');
+        this.notice.set(this.hasPassword() ? 'Password changed. Other devices are logged out.' : 'Password set. You can now log in with Google or with your email and password.');
+        if (!this.hasPassword()) {
+          this.hasPassword.set(true);
+          this.form.controls.currentPassword.setValidators(Validators.required);
+          this.form.controls.currentPassword.updateValueAndValidity();
+        }
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);

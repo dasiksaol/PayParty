@@ -2,7 +2,7 @@ import { Component, ElementRef, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Member, PartyService } from '../../core/party.service';
+import { ItemDefault, Member, PartyService } from '../../core/party.service';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/error-message';
 
@@ -31,6 +31,7 @@ export class PartyEditor implements OnInit {
 
   form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(60)]],
+    itemDefault: ['everyone' as ItemDefault],
     members: this.fb.array([this.memberGroup(), this.memberGroup()]),
   });
 
@@ -56,6 +57,7 @@ export class PartyEditor implements OnInit {
     this.partyService.get(this.partyId).subscribe({
       next: (party) => {
         this.form.controls.name.setValue(party.name);
+        this.form.controls.itemDefault.setValue(party.itemDefault ?? 'everyone');
         this.members.clear();
         party.members.forEach((m) => this.members.push(this.memberGroup(m)));
         this.loading.set(false);
@@ -107,9 +109,10 @@ export class PartyEditor implements OnInit {
     this.saving.set(true);
     this.serverError.set(null);
 
-    const { name, members } = this.form.getRawValue();
+    const { name, members, itemDefault } = this.form.getRawValue();
     const input = {
       name,
+      itemDefault,
       members: members.map((m) => ({
         ...(m._id ? { _id: m._id } : {}),
         name: m.name,
@@ -130,6 +133,20 @@ export class PartyEditor implements OnInit {
               : 'Party created. Friends you added will see an invite when they log in with that email.',
           },
         }),
+      error: (err: HttpErrorResponse) => {
+        this.saving.set(false);
+        this.serverError.set(errorMessage(err));
+      },
+    });
+  }
+
+  // Hide the party and make it read-only. Nothing is deleted; it can be restored any time.
+  archive(): void {
+    if (!this.partyId) return;
+    if (!confirm('Archive this party? It moves to "Archived" on My parties and becomes read-only. You can restore it any time.')) return;
+    this.saving.set(true);
+    this.partyService.archive(this.partyId).subscribe({
+      next: (party) => this.router.navigate(['/parties'], { state: { notice: `"${party.name}" was archived.` } }),
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
         this.serverError.set(errorMessage(err));

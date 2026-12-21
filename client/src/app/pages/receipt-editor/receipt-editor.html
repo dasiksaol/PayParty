@@ -7,6 +7,36 @@
   } @else if (loadError()) {
     <p class="form-error" role="alert">{{ loadError() }}</p>
   } @else {
+    <section class="scan-box" aria-label="Scan a receipt">
+      <div class="scan-buttons">
+        <label class="upload-button scan-button" [class.busy]="scanning()">
+          📷 {{ scanning() ? 'Scanning…' : 'Take a photo' }}
+          <input type="file" accept="image/*" capture="environment" (change)="scanReceipt($event)" [disabled]="scanning()" />
+        </label>
+        <label class="upload-button scan-button" [class.busy]="scanning()">
+          🖼️ Upload pictures
+          <input type="file" accept="image/*" multiple (change)="scanReceipt($event)" [disabled]="scanning()" />
+        </label>
+      </div>
+      @if (scanning()) {
+        <div class="scan-progress" role="status">
+          <span>{{ scanStep() }}@if (scanProgress() > 0) { {{ scanProgress() }}% }</span>
+          <progress max="100" [value]="scanProgress()"></progress>
+        </div>
+      } @else {
+        <p class="muted">Take a photo and we'll fill in what we can read. The photo stays on your device.</p>
+        <p class="muted scan-tips">Best results: receipt flat, good light, no shadows, and filling most of the photo. For a long order in an app (like a delivery), pick all the screenshots at once, top to bottom. It's fine if they overlap.</p>
+      }
+      @if (scanNotice()) { <p class="notice" role="status">{{ scanNotice() }}</p> }
+      @if (scanError()) { <p class="field-error" role="alert">{{ scanError() }}</p> }
+      @if (scanText()) {
+        <details class="scan-text">
+          <summary>See what was read</summary>
+          <pre>{{ scanText() }}</pre>
+        </details>
+      }
+    </section>
+
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <label for="title">Title</label>
       <input id="title" type="text" formControlName="title" placeholder="Dinner at the pizza place"
@@ -67,7 +97,8 @@
                   {{ m.name }}
                 </label>
               }
-              <button type="button" (click)="selectEveryone(item)">Everyone</button>
+              <button type="button" class="small" (click)="selectEveryone(item)">Everyone</button>
+              <button type="button" class="small" (click)="selectNobody(item)">Clear</button>
             </fieldset>
             @if (showError(item.controls.memberIds)) {
               <p class="field-error">Choose at least one person for this item.</p>

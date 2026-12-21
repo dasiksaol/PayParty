@@ -49,3 +49,9 @@ test('partly paid requests only count what is left', () => {
   expect(result.paidCents).toBe(500);
   expect(result.outstandingCents).toBe(1900);
 });
+
+test('people who owe each other the same amount show up as "even", not as a debt', () => {
+  const result = computeBalances([req('sean', 'cole', 1500), req('cole', 'sean', 1000), req('cole', 'sean', 500)], order);
+  expect(result.debts).toEqual([]);
+  expect(result.evens).toEqual([{ a: 'cole', b: 'sean', amountCents: 1500 }]);
+});

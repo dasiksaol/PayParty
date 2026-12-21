@@ -72,6 +72,19 @@ const partySchema = new mongoose.Schema(
         },
 
         joinRequests: [joinRequestSchema],
+
+        // Archived parties are hidden in a list and read-only until restored
+        archivedAt: {
+            type: Date,
+            default: null,
+        },
+
+        // Who a new receipt item is split between before anyone ticks boxes
+        itemDefault: {
+            type: String,
+            enum: { values: ['everyone', 'none'], message: 'Pick "everyone" or "clear" for new items' },
+            default: 'everyone',
+        },
     },
     {timestamps: true}  
 );

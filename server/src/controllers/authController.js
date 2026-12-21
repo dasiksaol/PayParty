@@ -5,6 +5,7 @@ const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const { sendMail } = require('../utils/mailer');
 const { syncMemberNames } = require('../utils/names');
+const { verifyGoogleToken } = require('../utils/google');
 
 const RESET_MINUTES = 30;
 
@@ -40,9 +41,37 @@ exports.login = async (req, res) => {
     const user = await User.findOne({
         email: String(email).toLowerCase().trim(),
     }).select('+passwordHash');
-    const ok = user && (await bcrypt.compare(String(password), user.passwordHash));
+    // Accounts made with Google have no password until they set one
+    const ok = user && user.passwordHash && (await bcrypt.compare(String(password), user.passwordHash));
     if (!ok) throw new AppError('Invalid email or password', 401);
     // Fix up older parties that still show a typed name for me (runs in the background)
+    syncMemberNames(user).catch((err) => console.error('Could not sync names:', err.message));
+    res.json({ token: signToken(user), user: publicUser(user) });
+};
+
+// GET /auth/config  public settings the login page needs (the Google client id is not a secret)
+exports.config = (req, res) => {
+    res.json({ googleClientId: process.env.GOOGLE_CLIENT_ID || null });
+};
+
+// POST /auth/google  { credential }  "Sign in with Google"
+// Google tells us the (verified) email; same email = same PayParty account.
+exports.google = async (req, res) => {
+    const credential = String(req.body?.credential ?? '');
+    if (!credential) throw new AppError('Google sign-in failed. Try again.', 400);
+    const profile = await verifyGoogleToken(credential); // throws 401/503 on problems
+
+    let user = await User.findOne({ email: profile.email });
+    if (!user) {
+        user = await User.create({
+            name: (profile.name || profile.email.split('@')[0]).slice(0, 40),
+            email: profile.email,
+            googleId: profile.sub,
+        });
+    } else if (!user.googleId) {
+        user.googleId = profile.sub;
+        await user.save();
+    }
     syncMemberNames(user).catch((err) => console.error('Could not sync names:', err.message));
     res.json({ token: signToken(user), user: publicUser(user) });
 };

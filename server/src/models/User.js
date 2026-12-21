@@ -18,11 +18,14 @@ const userSchema = new mongoose.Schema(
             match: [/^\S+@\S+\.\S+$/, 'Email is not valid'],
         },
 
+        // Empty for people who only ever signed in with Google (they can set one later)
         passwordHash: {
             type: String,
-            required: true,
             select: false,
         },
+
+        // Google account id ("sub"), set the first time someone uses Sign in with Google
+        googleId: { type: String, select: false },
 
         // Forgot password: we store only a hash of the emailed token
         resetTokenHash: { type: String, select: false },

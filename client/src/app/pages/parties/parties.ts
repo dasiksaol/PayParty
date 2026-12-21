@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/auth.service';
@@ -20,6 +20,9 @@ export class Parties implements OnInit {
   private router = inject(Router);
 
   parties = signal<Party[]>([]);
+  activeParties = computed(() => this.parties().filter((p) => !p.archivedAt));
+  archivedParties = computed(() => this.parties().filter((p) => !!p.archivedAt));
+  showArchived = signal(false);
   invites = signal<EmailInvite[]>([]);
   busyInvite = signal<string | null>(null);
   loading = signal(true);
@@ -98,5 +101,15 @@ export class Parties implements OnInit {
   logout(): void {
     this.auth.logout();
     this.router.navigate(['/login']);
+  }
+
+  restore(party: Party): void {
+    this.partyService.restore(party._id).subscribe({
+      next: (saved) => {
+        this.parties.update((list) => list.map((p) => (p._id === saved._id ? saved : p)));
+        this.notice.set(`"${saved.name}" is back.`);
+      },
+      error: (err: HttpErrorResponse) => this.error.set(errorMessage(err)),
+    });
   }
 }

@@ -110,4 +110,21 @@ async function applyPlan(plan) {
   }
 }
 
-module.exports = { planSettle, planAmount, owedBetween, applyPlan };
+// "Call it even": a and b owe each other the exact same amount, so no money moves.
+// Either of them (or a mod/owner) can close every open request between them as paid.
+function planEven({ requests, a, b, actor }) {
+  const me = actor.me ? String(actor.me) : null;
+  if (!actor.isManager && me !== String(a) && me !== String(b)) {
+    throw Object.assign(new Error('Only the two people involved, a mod or the owner can do that'), { statusCode: 403 });
+  }
+  const forward = owedBetween(requests, a, b);
+  const reverse = owedBetween(requests, b, a);
+  const forwardLeft = forward.reduce((s, r) => s + left(r), 0);
+  const reverseLeft = reverse.reduce((s, r) => s + left(r), 0);
+  if (forwardLeft === 0 || forwardLeft !== reverseLeft) {
+    throw Object.assign(new Error("You two aren't exactly even right now"), { statusCode: 400 });
+  }
+  return [...forward, ...reverse].map((request) => ({ request, status: 'paid' }));
+}
+
+module.exports = { planSettle, planAmount, planEven, owedBetween, applyPlan };

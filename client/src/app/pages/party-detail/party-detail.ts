@@ -116,6 +116,13 @@ export class PartyDetail implements OnInit {
   sideOpen = signal<'owe' | 'owed' | null>(null);
   // Payments other people sent me that I still have to confirm
   decisionsForMe = computed(() => this.pendingSettlements().filter((s) => this.canConfirmSettlement(s)).length);
+  // People I owe exactly as much as they owe me: nothing to pay, just "call it even"
+  myEvens = computed(() => {
+    const me = this.myMemberId();
+    return (this.balances()?.evens ?? [])
+      .filter((e) => e.a === me || e.b === me)
+      .map((e) => ({ other: e.a === me ? e.b : e.a, amountCents: e.amountCents }));
+  });
   iOweTotal = computed(() => this.iOwe().reduce((sum, d) => sum + d.amountCents, 0));
   owedToMeTotal = computed(() => this.owedToMe().reduce((sum, d) => sum + d.amountCents, 0));
 
@@ -487,6 +494,15 @@ export class PartyDetail implements OnInit {
     this.settle(d, undefined);
   }
 
+  callItEven(e: { other: string; amountCents: number }): void {
+    const name = this.memberName(e.other);
+    if (!confirm(`You and ${name} owe each other ${this.money(e.amountCents)}. Mark both sides as paid?`)) return;
+    this.run(
+      this.paymentService.settle(this.partyId, { from: this.myMemberId(), to: e.other, even: true }),
+      (res) => this.afterSettle(res, `You and ${name} are even. Marked ${res.updated} payments as paid.`),
+    );
+  }
+
   settlePicked(d: Debt): void {
     const receiptIds = [...this.picked()];
     if (receiptIds.length === 0) return;
@@ -546,6 +562,13 @@ export class PartyDetail implements OnInit {
 
   peopleText(n: number): string {
     return n === 1 ? '1 person' : `${n} people`;
+  }
+
+  restoreParty(): void {
+    this.run(this.partyService.restore(this.partyId), (saved) => {
+      this.party.set(saved);
+      this.notice.set('Party restored. You can make changes again.');
+    });
   }
 
   // Is this money between me and someone else? (Other people's deals are hidden.)

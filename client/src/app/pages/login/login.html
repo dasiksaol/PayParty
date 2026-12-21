@@ -41,5 +41,7 @@
     </button>
   </form>
 
+  <app-google-button (signedIn)="router.navigateByUrl(returnUrl)" />
+
   <p>No account? <a routerLink="/register" [queryParams]="{ returnUrl: returnUrl }">Create one</a></p>
 </main>

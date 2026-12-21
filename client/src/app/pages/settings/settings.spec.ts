@@ -34,4 +34,19 @@ describe('SettingsPage', () => {
     expect(localStorage.getItem('payparty_token')).toBe('new-token');
     expect(page.notice()).toContain('changed');
   });
+
+  it('lets a Google-only account set a first password without the current one', () => {
+    const fixture = TestBed.createComponent(SettingsPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.endsWith('/profile') && r.method === 'GET').flush({
+      id: '1', name: 'Cole', email: 'c@x.com', payNote: '', payLinks: [], payQrs: [], hasPassword: false,
+    });
+    const page = fixture.componentInstance;
+    expect(page.hasPassword()).toBe(false);
+    page.form.patchValue({ newPassword: 'new-pass-1', confirm: 'new-pass-1' });
+    page.changePassword();
+    const req = http.expectOne((r) => r.url.endsWith('/profile/password'));
+    expect(req.request.body.newPassword).toBe('new-pass-1');
+  });
 });

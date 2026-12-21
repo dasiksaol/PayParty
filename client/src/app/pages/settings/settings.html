@@ -20,11 +20,12 @@
   </section>
 
   <section class="panel">
-    <h2>Change password</h2>
+    <h2>{{ hasPassword() ? 'Change password' : 'Set a password' }}</h2>
     @if (notice()) {
       <p class="notice" role="status">{{ notice() }}</p>
     }
     <form [formGroup]="form" (ngSubmit)="changePassword()" novalidate>
+      @if (hasPassword()) {
       <label for="currentPassword">Current password</label>
       <div class="password-field">
         <input id="currentPassword" [type]="showPassword() ? 'text' : 'password'" formControlName="currentPassword"
@@ -35,6 +36,10 @@
       </div>
       @if (form.controls.currentPassword.touched && form.controls.currentPassword.invalid) {
         <p class="field-error">Type your current password.</p>
+      }
+
+      } @else {
+        <p class="muted">You signed up with Google, so there's no password yet. Set one to also log in with your email.</p>
       }
 
       <label for="newPassword">New password</label>
@@ -68,7 +73,7 @@
       @if (submitHint()) {
         <p class="form-error submit-hint" role="alert">{{ submitHint() }}</p>
       }
-      <button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Change password' }}</button>
+      <button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : (hasPassword() ? 'Change password' : 'Set password') }}</button>
     </form>
     <p class="muted">Forgot it? <a routerLink="/forgot-password">Reset it by email</a>.</p>
   </section>

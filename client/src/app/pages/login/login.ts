@@ -2,6 +2,7 @@ import { Component, ElementRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
+import { GoogleButton } from '../../components/google-button/google-button';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/error-message';
 import { safeReturnUrl } from '../../core/auth.guard';
@@ -11,7 +12,7 @@ import { focusFirstInvalid, invalidMessage } from '../../core/form-errors';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, GoogleButton],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })
@@ -20,7 +21,7 @@ export class Login {
   submitHint = signal<string | null>(null); // "fix the field above" next to the button
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
-  private router = inject(Router);
+  protected router = inject(Router);
   private route = inject(ActivatedRoute);
 
   // Where to go after logging in (e.g. back to a join link)

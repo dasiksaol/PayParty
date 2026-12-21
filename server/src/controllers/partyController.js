@@ -4,6 +4,8 @@ const Receipt = require('../models/Receipt');
 const PaymentRequest = require('../models/PaymentRequest');
 const Settlement = require('../models/Settlement');
 const { accessFilter, loadParty, partyView, same } = require('../utils/access');
+const Activity = require('../models/Activity');
+const { logActivity } = require('../utils/activity');
 
 const normalEmail = (email) => String(email ?? '').trim().toLowerCase();
 
@@ -59,7 +61,7 @@ exports.getParty = async (req, res) => {
 };
 
 exports.createParty = async (req, res) => {
-    const { name, members = [] } = req.body;
+    const { name, members = [], itemDefault } = req.body;
     const cleaned = linkMe(cleanMembers(members), req.user);
 
     // The owner is always in their own party
@@ -67,15 +69,19 @@ exports.createParty = async (req, res) => {
         cleaned.unshift({ name: req.user.name, email: req.user.email, userId: req.user._id, role: 'member' });
     }
 
-    const party = await Party.create({ name, members: cleaned, owner: req.user._id });
+    const party = await Party.create({ name, members: cleaned, owner: req.user._id, itemDefault });
+    await logActivity(party, req.user, 'created the party');
     res.status(201).json(partyView(party, req.user));
 };
 
 exports.updateParty = async (req, res) => {
     const { party } = await loadParty(req.params.id, req.user, { ownerOnly: true });
+    if (party.archivedAt) throw new AppError('This party is archived. Restore it to make changes.', 409);
 
-    const { name, members } = req.body;
+    const { name, members, itemDefault } = req.body;
+    const oldName = party.name;
     if (name !== undefined) party.name = name;
+    if (itemDefault !== undefined) party.itemDefault = itemDefault;
     if (members !== undefined) {
         const cleaned = linkMe(cleanMembers(members, party.members), req.user);
 
@@ -89,7 +95,47 @@ exports.updateParty = async (req, res) => {
     }
 
     await party.save();
+    await logActivity(party, req.user, party.name !== oldName ? `renamed the party to "${party.name}"` : 'edited the party');
     res.json(partyView(party, req.user));
+};
+
+// POST /parties/:id/archive   (owner) hide the party and make it read-only
+// DELETE /parties/:id/archive (owner) restore it. Nothing is copied or deleted either way.
+exports.archiveParty = async (req, res) => {
+    const { party } = await loadParty(req.params.id, req.user, { ownerOnly: true });
+    if (!party.archivedAt) {
+        party.archivedAt = new Date();
+        await party.save();
+        await logActivity(party, req.user, 'archived the party');
+    }
+    res.json(partyView(party, req.user));
+};
+
+exports.restoreParty = async (req, res) => {
+    const { party } = await loadParty(req.params.id, req.user, { ownerOnly: true });
+    if (party.archivedAt) {
+        party.archivedAt = null;
+        await party.save();
+        await logActivity(party, req.user, 'restored the party');
+    }
+    res.json(partyView(party, req.user));
+};
+
+// GET /parties/:id/activity?before=<date>  newest 30 lines (older ones with "before")
+exports.listActivity = async (req, res) => {
+    const { party } = await loadParty(req.params.id, req.user);
+    const filter = { party: party._id };
+    if (req.query.before) {
+        const before = new Date(String(req.query.before));
+        if (Number.isNaN(before.getTime())) throw new AppError('Bad date in "before"', 400);
+        filter.createdAt = { $lt: before };
+    }
+    const PAGE = 30;
+    const rows = await Activity.find(filter).sort({ createdAt: -1 }).limit(PAGE + 1);
+    res.json({
+        items: rows.slice(0, PAGE).map((a) => ({ _id: a._id, actorName: a.actorName, text: a.text, createdAt: a.createdAt })),
+        more: rows.length > PAGE,
+    });
 };
 
 exports.deleteParty = async (req, res) => {
@@ -98,6 +144,7 @@ exports.deleteParty = async (req, res) => {
     await Receipt.deleteMany({ party: party._id });
     await PaymentRequest.deleteMany({ party: party._id });
     await Settlement.deleteMany({ party: party._id });
+    await Activity.deleteMany({ party: party._id });
     res.status(204).end();
 };
 
@@ -117,6 +164,7 @@ exports.setMemberRole = async (req, res) => {
 
     member.role = role;
     await party.save();
+    await logActivity(party, req.user, role === 'mod' ? `made ${member.name} a mod` : `removed ${member.name} as mod`);
     res.json(partyView(party, req.user));
 };
 

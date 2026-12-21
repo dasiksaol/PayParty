@@ -1789,3 +1789,164 @@ option {
 .qr-card button.small {
   padding: 0.3rem 0.65rem;
 }
+.side-title.even::before {
+  background: var(--muted);
+}
+.debts .debt-amount.even {
+  color: var(--muted);
+  font-family: var(--body);
+  font-size: 0.9rem;
+}
+
+/* Two-option switch (party setting: new items start with everyone / no one) */
+fieldset.choice-set {
+  margin-top: 1.25rem;
+}
+.segmented {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--border-strong);
+}
+.segmented label {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+.segmented label.on {
+  background: var(--lime);
+  color: #000;
+}
+.segmented label:focus-within {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+/* Archive + activity (Dec 21) */
+.head-links {
+  display: inline-flex;
+  gap: 1rem;
+}
+.archived-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 181, 71, 0.4);
+  background: var(--warn-dim);
+  color: var(--text);
+}
+.archived-banner button {
+  margin-top: 0;
+}
+/* Archived parties are read-only: hide the buttons that change things */
+main.archived .hero-button,
+main.archived .pay,
+main.archived .pay-inline,
+main.archived .card-actions {
+  display: none;
+}
+.archive-panel {
+  margin-top: 2rem;
+}
+.archived-list .rows a {
+  color: var(--text);
+  font-weight: 600;
+}
+.activity-day .rows li {
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.activity-day h2.eyebrow {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-family: var(--body);
+  font-weight: 600;
+}
+
+/* Receipt scanning (Dec 21) */
+.scan-box {
+  margin: 1rem 0 1.25rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius);
+  border: 1px dashed var(--border-strong);
+  background: var(--surface);
+}
+.scan-box .muted {
+  margin: 0.6rem 0 0;
+}
+label.upload-button.scan-button {
+  background: var(--lime);
+  color: #000;
+  border-color: var(--lime);
+}
+.scan-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+/* second scan button is the quieter one */
+.scan-buttons label.upload-button.scan-button + label.upload-button.scan-button {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.scan-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
+.scan-progress progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--lime);
+}
+.scan-text pre {
+  white-space: pre-wrap;
+  font-size: 0.8rem;
+  color: var(--muted);
+  max-height: 240px;
+  overflow: auto;
+}
+
+/* Sign in with Google (Dec 21) */
+.or-line {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0 0.9rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.or-line::before,
+.or-line::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.google-button {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
