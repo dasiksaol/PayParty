@@ -349,7 +349,11 @@ export class ReceiptEditor implements OnInit {
     this.scanStep.set('Getting ready…');
     try {
       // Loaded only when someone scans, so the app stays fast for everyone else
-      const { createWorker } = await import('tesseract.js');
+      // tesseract.js is an old-style (CommonJS) package: in the production build its functions
+      // end up under .default, in dev they don't, so look in both places
+      const tesseract = (await import('tesseract.js')) as unknown as typeof import('tesseract.js') & { default?: typeof import('tesseract.js') };
+      const createWorker = tesseract.createWorker ?? tesseract.default?.createWorker;
+      if (typeof createWorker !== 'function') throw new Error('Could not load the receipt reader');
       let attempt = 1;
       let picture = 1;
       const worker = await createWorker('eng', 1, {
@@ -390,7 +394,8 @@ export class ReceiptEditor implements OnInit {
       }
       this.scanText.set(bestText);
       this.applyScan(best!);
-    } catch {
+    } catch (err) {
+      console.error('Receipt scan failed', err); // shows the real reason in the browser console
       this.scanError.set("Couldn't read that picture. Try again in good light, or type it in.");
     } finally {
       this.scanning.set(false);
